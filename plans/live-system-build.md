@@ -59,13 +59,13 @@ Each slice works end to end on its own.
 
 | # | Slice | What you can do after it | Status |
 |---|---|---|---|
-| 1 | Shared scoring function | The existing timeline still works; live uses the same maths | to build |
-| 2 | Redis store + `GET /live/games` | Put a state in Redis, read it over HTTP | to build |
-| 3 | Poller + replay + `nbaforecast-poller --replay` | Replay a finished game into Redis | to build |
-| 4 | `GET /live/games/{id}/stream` | Watch the replay arrive with `curl -N` | to build |
-| 5 | NBA feed client + polite schedule | Poll real games, **if the feed accepts us** (§13) | to build |
-| 6 | `/live` and `/live/[id]` pages | Watch it in the browser | to build |
-| 7 | Benchmark script | Measure delay and viewers | to build |
+| 1 | Shared scoring function | The existing timeline still works; live uses the same maths | built |
+| 2 | Redis store + `GET /live/games` | Put a state in Redis, read it over HTTP | built |
+| 3 | Poller + replay + `nbaforecast-poller --replay` | Replay a finished game into Redis | built |
+| 4 | `GET /live/games/{id}/stream` | Watch the replay arrive with `curl -N` | built |
+| 5 | NBA feed client + polite schedule | Poll real games, **if the feed accepts us** (§13) | built, never run against the real feed |
+| 6 | `/live` and `/live/[id]` pages | Watch it in the browser | built |
+| 7 | Benchmark script | Measure delay and viewers | built, not yet run against a real Redis |
 | 8 | History list, so a late viewer sees the whole curve | | **not built** |
 | 9 | One Redis subscription per game per API process | More viewers per process | **not built** |
 | 10 | ESPN fallback feed | Survive one feed stalling | **not built** |
@@ -104,7 +104,8 @@ class LiveStore:
 class LivePoller:
     async def run_once(self) -> list[FeedGame]
     async def run(self, *, until_final: bool = False) -> None
-def next_delay(games, *, now, poll_seconds) -> float
+def next_delay(games, *, now, poll_seconds) -> float                  # after a good cycle
+def failure_delay(error, *, failures, poll_seconds) -> float          # after a failed one
 ```
 
 `live/` never imports `api/`. The entrypoint loads the model with the API's `ModelProvider` and
@@ -136,8 +137,8 @@ when it changes".
   "status": "live",
   "status_text": "Q4 2:10",
   "start_time": "2025-10-21T23:30:00Z",
-  "home_team": {"team_id": 1610612760, "abbreviation": "OKC", "name": "Oklahoma City Thunder"},
-  "away_team": {"team_id": 1610612745, "abbreviation": "HOU", "name": "Houston Rockets"},
+  "home_team": {"team_id": 1610612760, "abbreviation": "OKC", "full_name": "Oklahoma City Thunder"},
+  "away_team": {"team_id": 1610612745, "abbreviation": "HOU", "full_name": "Houston Rockets"},
   "point": {
     "event_num": 5120000, "period": 4, "clock": "2:10", "seconds_remaining": 130,
     "home_score": 101, "away_score": 99, "home_win_prob": 0.71,
@@ -246,6 +247,18 @@ Rules: no network, no Docker. `fakeredis` stands in for Redis.
 | Real Redis | Marked `real_redis`. Skipped when none is reachable, but **fails** in CI, so it can't be skipped silently |
 | Frontend | Vitest with a fake `EventSource` |
 
+### Try it
+
+Needs the Docker stack, a trained `in_game_win` champion and a game with stored play-by-play:
+
+```bash
+docker compose up -d
+docker compose run --rm poller nbaforecast-poller --replay 0022500001 --interval 0.5
+```
+
+Then open `http://localhost:3000/live`. This exact command has not been run yet (Docker was off
+while this was built); the same code was run without Docker.
+
 ## 10. What to measure, and how
 
 1. **Feed change to browser.** Two parts that must be reported separately:
@@ -265,8 +278,13 @@ docker compose up -d redis api
 cd backend && uv run python ../scripts/bench_live.py --viewers 100 --updates 50
 ```
 
-**Results:** none yet with a real Redis. Do not quote numbers from `fakeredis`; it is a Python
-imitation and says nothing about Redis.
+**Results:** none yet with a real Redis. A browser smoke test on one machine (2026-12-24, 40
+updates, one viewer, through the Next proxy, small test model, **in-memory `fakeredis`, not
+Redis**) gave 17 ms median and 22 ms p95 from `seen_at` to the browser. It shows the path works; it
+is not a Redis number and should not be quoted as one.
+
+`bench_live.py` cannot be tried against `fakeredis`' TCP server: that server never delivers
+published messages to a waiting subscriber (checked with plain redis-py). It needs a real Redis.
 
 ## 11. Later slices (outline only, not built)
 

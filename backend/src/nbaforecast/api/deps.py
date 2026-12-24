@@ -13,6 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from nbaforecast.api.model_provider import ModelProvider
 from nbaforecast.config.settings import get_settings
+from nbaforecast.live.store import LiveStore
 from nbaforecast.storage.database import get_session
 
 # Quoted: redis.Redis is only a generic for static type-checking (no real __class_getitem__), so
@@ -33,8 +34,20 @@ def get_redis_client() -> "redis.Redis[str]":
     """Process-level Redis client singleton."""
     global _redis_client
     if _redis_client is None:
-        _redis_client = redis.from_url(get_settings().redis_url, decode_responses=True)
+        settings = get_settings()
+        _redis_client = redis.from_url(
+            settings.redis_url,
+            decode_responses=True,
+            max_connections=settings.redis_max_connections,
+        )
     return _redis_client
+
+
+def get_live_store() -> LiveStore:
+    """The live-game store the poller writes and the live router reads."""
+    return LiveStore(
+        get_redis_client(), stale_after_seconds=get_settings().live_stale_after_seconds
+    )
 
 
 def get_model_provider(request: Request) -> ModelProvider:

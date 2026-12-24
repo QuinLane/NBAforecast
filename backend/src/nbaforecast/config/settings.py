@@ -4,7 +4,7 @@ import os
 from functools import lru_cache
 from typing import Annotated, Literal
 
-from pydantic import BeforeValidator, SecretStr
+from pydantic import BeforeValidator, Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -27,6 +27,8 @@ class Settings(BaseSettings):
 
     # ── Redis ─────────────────────────────────────────────────────────────
     redis_url: str = "redis://localhost:6379/0"
+    # Every open live stream holds one connection; redis-py's own default stops at 100.
+    redis_max_connections: int = 1000
 
     # ── MinIO / S3 ────────────────────────────────────────────────────────
     s3_endpoint_url: str = "http://localhost:9000"
@@ -59,6 +61,12 @@ class Settings(BaseSettings):
     ingest_daily_cron: str = "0 6 * * *"
     ingest_timezone: str = "America/New_York"
     ingest_concurrency: int = 4
+
+    # ── Live win odds (live/) ─────────────────────────────────────────────
+    # Seconds between checks while a game is on. The floor keeps us polite to the feed.
+    live_poll_seconds: float = Field(default=10.0, ge=5.0)
+    # A live game nobody has checked for this long is shown as stale. Keep it above a few polls.
+    live_stale_after_seconds: int = 45
 
     # ── App ───────────────────────────────────────────────────────────────
     env: Literal["development", "test", "production"] = "development"

@@ -233,8 +233,8 @@ def parse_player_game_stats(boxscore_raw: JsonDict, home_team_id: int) -> pd.Dat
 _ISO_CLOCK_RE = re.compile(r"PT(\d+)M(\d+(?:\.\d+)?)S")
 
 
-def _v3_clock(clock: Any) -> tuple[str | None, int | None]:
-    """v3 ISO clock (``"PT11M22.00S"``) → (``"11:22"`` pc_time, seconds remaining)."""
+def parse_live_clock(clock: Any) -> tuple[str | None, int | None]:
+    """v3 and live-feed ISO clock (``"PT11M22.00S"``) → (``"11:22"`` pc_time, seconds remaining)."""
     match = _ISO_CLOCK_RE.fullmatch(str(clock or ""))
     if match is None:
         return None, None
@@ -263,7 +263,7 @@ def parse_play_by_play(pbp_raw: JsonDict) -> pd.DataFrame:
     game_id = str(game["gameId"])
     rows: list[dict[str, Any]] = []
     for action in game["actions"]:
-        pc_time, seconds_remaining = _v3_clock(action.get("clock"))
+        pc_time, seconds_remaining = parse_live_clock(action.get("clock"))
         rows.append(
             {
                 "game_id": game_id,

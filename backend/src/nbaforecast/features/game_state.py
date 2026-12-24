@@ -31,15 +31,19 @@ def seconds_remaining(period: pd.Series, seconds_left_in_period: pd.Series) -> p
     )
 
 
+def has_game_state(play_by_play: pd.DataFrame) -> pd.Series:
+    """True for events with a running score and a clock; the state is undefined for the rest."""
+    columns = ["home_score", "away_score", "seconds_remaining_period", "period"]
+    return play_by_play[columns].notna().all(axis=1)
+
+
 def build_game_state_features(games: pd.DataFrame, play_by_play: pd.DataFrame) -> pd.DataFrame:
     """One home-perspective feature row per usable play-by-play event.
 
     Rows without a running score or clock (some non-scoring markers) are dropped — the game state
     is undefined for them. ``game_date``/``season_start_year`` ride along for walk-forward folds.
     """
-    usable = play_by_play.dropna(
-        subset=["home_score", "away_score", "seconds_remaining_period", "period"]
-    ).copy()
+    usable = play_by_play[has_game_state(play_by_play)].copy()
     usable = usable.merge(
         games[["game_id", "game_date", "season_start_year"]], on="game_id", how="inner"
     )

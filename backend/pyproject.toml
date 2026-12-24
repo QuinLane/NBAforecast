@@ -93,6 +93,7 @@ plugins            = ["pydantic.mypy"]
 testpaths    = ["tests"]
 asyncio_mode = "auto"
 addopts      = "-ra -q"
+markers      = ["real_redis: needs a Redis server; skipped locally without one, required in CI"]
 
 [[tool.mypy.overrides]]
 module = [

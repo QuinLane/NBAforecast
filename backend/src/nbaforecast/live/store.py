@@ -6,7 +6,7 @@ the game; when it expires, readers know the numbers are old.
 """
 
 import time
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncGenerator, Callable
 from typing import TYPE_CHECKING
 
 from nbaforecast.live.schemas import FINISHED_STATUSES, LiveGameState, LiveWinProb
@@ -98,7 +98,7 @@ class LiveStore:
 
     async def follow(
         self, game_id: str, *, check_seconds: float = CHECK_SECONDS
-    ) -> AsyncIterator[LiveGameState | None]:
+    ) -> AsyncGenerator[LiveGameState | None]:
         """Yield the latest state, then every change, until the game is over.
 
         Subscribes *before* reading, so an update landing in between arrives on the channel

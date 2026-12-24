@@ -327,6 +327,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/live/games": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Live Games */
+        get: operations["list_live_games_api_v1_live_games_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/live/games/{game_id}/stream": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Stream Live Game
+         * @description Server-Sent Events: the game's latest state, then every change until it is over.
+         */
+        get: operations["stream_live_game_api_v1_live_games__game_id__stream_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/models/champions": {
         parameters: {
             query?: never;
@@ -628,6 +665,63 @@ export interface components {
             value: number;
             /** Games Played */
             games_played: number;
+        };
+        /**
+         * LiveGameState
+         * @description A live update as a reader sees it.
+         */
+        LiveGameState: {
+            /** Game Id */
+            game_id: string;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "live" | "replay";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "scheduled" | "live" | "final" | "postponed";
+            /** Status Text */
+            status_text: string;
+            /** Start Time */
+            start_time: string | null;
+            home_team: components["schemas"]["LiveTeam"];
+            away_team: components["schemas"]["LiveTeam"];
+            point: components["schemas"]["WinProbabilityPoint"] | null;
+            /**
+             * Seen At
+             * Format: date-time
+             */
+            seen_at: string;
+            /**
+             * Version
+             * @default 0
+             */
+            version: number;
+            /** Stale */
+            stale: boolean;
+        };
+        /**
+         * LiveGames
+         * @description ``GET /live/games``: every game the poller knows about, in tip-off order.
+         */
+        LiveGames: {
+            /** Games */
+            games: components["schemas"]["LiveGameState"][];
+        };
+        /**
+         * LiveTeam
+         * @description Team identity carried in the update: today's games are not in Postgres yet.
+         */
+        LiveTeam: {
+            /** Team Id */
+            team_id: number;
+            /** Abbreviation */
+            abbreviation: string;
+            /** Full Name */
+            full_name: string;
         };
         /** Page[GameSummary] */
         Page_GameSummary_: {
@@ -1608,6 +1702,57 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Page_LeaderboardEntry_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_live_games_api_v1_live_games_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiveGames"];
+                };
+            };
+        };
+    };
+    stream_live_game_api_v1_live_games__game_id__stream_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                game_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description LiveGameState events */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": unknown;
                 };
             };
             /** @description Validation Error */

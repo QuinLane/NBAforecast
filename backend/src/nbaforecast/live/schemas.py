@@ -16,7 +16,7 @@ class LiveTeam(BaseModel):
 
     team_id: int
     abbreviation: str
-    name: str
+    full_name: str
 
 
 class LiveWinProb(BaseModel):

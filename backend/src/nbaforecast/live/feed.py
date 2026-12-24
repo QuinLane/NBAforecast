@@ -84,7 +84,7 @@ def _team(team: JsonDict) -> LiveTeam:
     return LiveTeam(
         team_id=int(team["teamId"]),
         abbreviation=str(team["teamTricode"]),
-        name=f"{team['teamCity']} {team['teamName']}".strip(),
+        full_name=f"{team['teamCity']} {team['teamName']}".strip(),
     )
 
 

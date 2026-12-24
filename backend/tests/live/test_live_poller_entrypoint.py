@@ -63,7 +63,7 @@ async def test_replay_of_a_stored_game_ends_with_its_result(
         state = await store.get(GAME_ID)
         assert state is not None
         assert (state.mode, state.status) == ("replay", "final")
-        assert state.home_team.name == "HOM Team"
+        assert state.home_team.full_name == "HOM Team"
         feed = await replay_from_database(session, GAME_ID)
 
 

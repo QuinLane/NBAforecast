@@ -72,7 +72,7 @@ def test_scoreboard_becomes_feed_games() -> None:
     assert game.status_text == "Q4 2:10"
     assert game.start_time == datetime(2025, 10, 21, 23, 30, tzinfo=UTC)
     assert (game.game_date, game.season_start_year) == (date(2025, 10, 21), 2025)
-    assert game.home_team.name == "Oklahoma City Thunder"
+    assert game.home_team.full_name == "Oklahoma City Thunder"
     assert (game.home_score, game.away_score) == (101, 99)
 
 

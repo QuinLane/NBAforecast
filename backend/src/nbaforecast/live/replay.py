@@ -110,7 +110,7 @@ async def replay_from_database(session: AsyncSession, game_id: str) -> ReplayFee
 
 async def _stored_team(session: AsyncSession, team_id: int) -> LiveTeam:
     team = await session.get_one(Team, team_id)
-    return LiveTeam(team_id=team_id, abbreviation=team.abbreviation, name=team.full_name)
+    return LiveTeam(team_id=team_id, abbreviation=team.abbreviation, full_name=team.full_name)
 
 
 def replay_from_file(path: Path) -> ReplayFeed:
@@ -131,5 +131,5 @@ def _team_from_actions(payload: dict[str, Any], location: str) -> LiveTeam:
     for action in payload["game"]["actions"]:
         if action.get("location") == location:
             tricode = str(action["teamTricode"])
-            return LiveTeam(team_id=int(action["teamId"]), abbreviation=tricode, name=tricode)
+            return LiveTeam(team_id=int(action["teamId"]), abbreviation=tricode, full_name=tricode)
     raise ValueError(f"no action by the {'home' if location == 'h' else 'away'} team")

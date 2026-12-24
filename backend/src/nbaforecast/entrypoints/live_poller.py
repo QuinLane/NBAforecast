@@ -8,6 +8,7 @@
 import argparse
 import asyncio
 import logging
+import warnings
 from pathlib import Path
 
 import httpx
@@ -85,6 +86,8 @@ def main() -> None:
     logging.basicConfig(level=get_settings().log_level)
     # httpx logs every request at INFO, which would drown the poller's own messages.
     logging.getLogger("httpx").setLevel(logging.WARNING)
+    # shap repeats this on every prediction, which here means every few seconds.
+    warnings.filterwarnings("ignore", message="LightGBM binary classifier with TreeExplainer")
     asyncio.run(_run(args))
 
 

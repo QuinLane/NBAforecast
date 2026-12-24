@@ -142,6 +142,7 @@ class LivePoller:
     async def _build(self, game: FeedGame) -> LiveWinProb | None:
         """The game's state now, or ``None`` if the feed contradicts itself."""
         point: WinProbabilityPoint | None = None
+        seen_at = self._now()
         if game.status == "final":
             if game.home_score == game.away_score:
                 logger.warning("game %s is final but tied; ignoring", game.game_id)
@@ -149,6 +150,7 @@ class LivePoller:
             point = _final_point(game)
         elif game.status == "live":
             events = await self._feed.play_by_play(game.game_id)
+            seen_at = self._now()  # before scoring, so the measured delay includes the model
             games_row = pd.DataFrame(
                 [
                     {
@@ -169,7 +171,7 @@ class LivePoller:
             home_team=game.home_team,
             away_team=game.away_team,
             point=point,
-            seen_at=self._now(),
+            seen_at=seen_at,
         )
 
     def _is_change(self, previous: LiveWinProb | None, update: LiveWinProb) -> bool:

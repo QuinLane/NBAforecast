@@ -126,6 +126,22 @@ async def test_publishes_only_when_the_game_changes(
     assert recording.scores == [2, 5]
 
 
+async def test_seen_at_is_when_the_feed_answered_not_when_scoring_finished(
+    feed: ScriptedFeed, recording: RecordingStore
+) -> None:
+    clock = [NOW]
+
+    class SlowModel:
+        model = fitted_model().model
+
+        def predict(self, features: pd.DataFrame) -> pd.Series:
+            clock[0] += timedelta(seconds=2)
+            return fitted_model().predict(features)
+
+    await LivePoller(feed, recording, SlowModel(), now=lambda: clock[0]).run_once()
+    assert recording.published[0].seen_at == NOW
+
+
 async def test_an_unchanged_game_is_still_marked_as_checked(
     poller: LivePoller, recording: RecordingStore, redis_client: Any
 ) -> None:

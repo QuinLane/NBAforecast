@@ -11,8 +11,8 @@ from nbaforecast.live.schemas import LiveTeam, LiveWinProb
 from nbaforecast.live.store import LiveStore
 from nbaforecast.models.win_probability.timeline import WinProbabilityPoint
 
-HOME = LiveTeam(team_id=1, abbreviation="HOM", name="Home Team")
-AWAY = LiveTeam(team_id=2, abbreviation="AWY", name="Away Team")
+HOME = LiveTeam(team_id=1, abbreviation="HOM", full_name="Home Team")
+AWAY = LiveTeam(team_id=2, abbreviation="AWY", full_name="Away Team")
 
 
 @pytest_asyncio.fixture

@@ -3,7 +3,7 @@
 #
 #   ./scripts/dev.sh
 #
-# Brings up the backend stack (Postgres, Redis, MinIO, MLflow, API) in Docker, waits for the API
+# Brings up the backend stack (Postgres, Redis, MLflow, API) in Docker, waits for the API
 # to be healthy, then starts the Next.js frontend dev server in the foreground. Ctrl+C stops the
 # frontend; the Docker stack keeps running (stop it with `docker compose down`).
 #

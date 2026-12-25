@@ -251,7 +251,7 @@ NBAforecast/
 ./scripts/dev.sh       # macOS / Linux
 ```
 
-This starts the backend stack (Postgres, Redis, MinIO, MLflow, and the FastAPI app) in Docker,
+This starts the backend stack (Postgres, Redis, MLflow, and the FastAPI app) in Docker,
 waits for the API, then launches the Next.js frontend. When it's up:
 
 - **App** → http://localhost:3000

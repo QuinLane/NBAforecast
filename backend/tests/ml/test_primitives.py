@@ -67,6 +67,35 @@ def test_rolling_as_of_respects_group_keys() -> None:
     assert out.iloc[3] == 100.0
 
 
+def _shuffled_games() -> pd.DataFrame:
+    """Three teams over two seasons with a gap, in shuffled row order (index no longer sorted)."""
+    dates = pd.date_range("2024-01-01", periods=12, freq="3D")
+    rows = [
+        {
+            "team_id": team,
+            "season": "2023-24" if i < 6 else "2024-25",
+            "game_date": day + pd.Timedelta(days=offset),
+            "value": np.nan if (offset, i) == (1, 4) else float((i * 7 + offset * 3) % 11),
+        }
+        for offset, team in enumerate("ABC")
+        for i, day in enumerate(dates)
+    ]
+    return pd.DataFrame(rows).sample(frac=1, random_state=0)
+
+
+@pytest.mark.parametrize("keys", ["team_id", ["team_id", "season"]])
+@pytest.mark.parametrize("agg", ["mean", "std"])
+def test_rolling_as_of_matches_each_group_on_its_own(keys: str | list[str], agg: str) -> None:
+    df = _shuffled_games()
+    out = rolling_as_of(df, keys, "value", window=3, datetime_col="game_date", agg=agg)
+
+    assert out.index.equals(df.index)
+    for _, group in df.groupby(keys):
+        ordered = group.sort_values("game_date")
+        expected = ordered["value"].shift(1).rolling(3, min_periods=1).agg(agg)
+        pd.testing.assert_series_equal(out.loc[ordered.index], expected, check_names=False)
+
+
 # ── as_of_join ───────────────────────────────────────────────────────────────────────────────
 
 
@@ -126,6 +155,17 @@ def test_days_rest_matches_manual_diff() -> None:
     assert np.isnan(out.iloc[0])
     assert out.iloc[1] == 2
     assert out.iloc[2] == 1
+
+
+def test_days_rest_matches_each_group_on_its_own() -> None:
+    df = _shuffled_games().drop(index=[3, 17])  # uneven gaps
+    out = days_rest(df, "team_id", "game_date")
+
+    assert out.index.equals(df.index)
+    for _, group in df.groupby("team_id"):
+        ordered = group.sort_values("game_date")
+        expected = ordered["game_date"].diff().dt.days
+        pd.testing.assert_series_equal(out.loc[ordered.index], expected, check_names=False)
 
 
 # ── schedule_density ─────────────────────────────────────────────────────────────────────────

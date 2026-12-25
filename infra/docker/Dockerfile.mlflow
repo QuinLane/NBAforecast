@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 #
-# MLflow tracking server with Postgres backend-store and MinIO artifact storage.
+# MLflow tracking server with Postgres backend-store, artifacts on a volume.
 
 FROM python:3.12-slim
 

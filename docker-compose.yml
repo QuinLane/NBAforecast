@@ -6,14 +6,14 @@
 #
 # Usage:
 #   docker-compose up                                 # infra + API
-#   docker-compose --profile workers up               # + Prefect worker (M1+)
+#   docker-compose --profile workers up               # + Prefect worker and MinIO (M1+)
 #   docker-compose --profile live up                  # + live poller (M4+)
 #   docker-compose --profile with-frontend up         # + Next.js dev server (T0.5+)
 #
 # Ports:
 #   5432  Postgres
 #   6379  Redis
-#   9000  MinIO S3 API
+#   9000  MinIO S3 API   (workers profile only)
 #   9001  MinIO console  (http://localhost:9001  user: minioadmin / minioadmin)
 #   5000  MLflow UI      (http://localhost:5000)
 #   8000  FastAPI        (http://localhost:8000/docs)
@@ -69,8 +69,11 @@ services:
       timeout: 5s
       retries: 5
 
+  # Profile: workers — only ingestion needs MinIO, for raw JSON. MinIO's public images have been
+  # withdrawn, so this only starts on a machine that already has them.
   minio:
     image: quay.io/minio/minio:latest
+    profiles: [workers]
     restart: unless-stopped
     command: server /data --console-address :9001
     environment:
@@ -92,6 +95,7 @@ services:
   # One-shot: creates the artifact bucket if it doesn't already exist.
   minio-init:
     image: quay.io/minio/mc:latest
+    profiles: [workers]
     depends_on:
       minio:
         condition: service_healthy
@@ -117,16 +121,17 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-      minio-init:
-        condition: service_completed_successfully
     # ENTRYPOINT in Dockerfile.mlflow is already ["mlflow"], so command must
     # begin with the sub-command (server), not the binary name again.
     command:
       - server
       - --backend-store-uri
       - postgresql+psycopg2://postgres:postgres@postgres:5432/mlflow
+      # Models live in the mlflow_artifacts volume; clients read and write them through the server.
+      - --artifacts-destination
+      - /mlartifacts
       - --default-artifact-root
-      - s3://nbaforecast
+      - mlflow-artifacts:/
       - --host
       - "0.0.0.0"
       - --port
@@ -135,10 +140,8 @@ services:
       # protection); the api container calls it via the compose hostname (M3.5).
       - --allowed-hosts
       - "mlflow:5000,mlflow,localhost:5000,localhost,127.0.0.1:5000"
-    environment:
-      AWS_ACCESS_KEY_ID: minioadmin
-      AWS_SECRET_ACCESS_KEY: minioadmin
-      MLFLOW_S3_ENDPOINT_URL: http://minio:9000
+    volumes:
+      - mlflow_artifacts:/mlartifacts
     ports:
       - "5000:5000"
     healthcheck:
@@ -168,8 +171,6 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
-      minio-init:
-        condition: service_completed_successfully
     environment:
       <<: *backend-env
       NBAF_API_HOST: "0.0.0.0"
@@ -254,5 +255,6 @@ volumes:
   postgres_data:
   redis_data:
   minio_data:
+  mlflow_artifacts:
   frontend_node_modules:
   frontend_next:

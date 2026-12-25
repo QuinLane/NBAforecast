@@ -21,7 +21,7 @@ uv run pytest tests
 
 ## Local stack
 
-From the repo root, bring up Postgres, Redis, MinIO, and MLflow, then apply migrations:
+From the repo root, bring up Postgres, Redis, and MLflow, then apply migrations:
 
 ```bash
 docker compose up -d
@@ -38,7 +38,8 @@ quarantined and the flow fails loudly. See [`../plans/data-pipeline.md`](../plan
 
 ### Run the full-era backfill (T1.7)
 
-With the stack up and migrations applied:
+With the stack up, migrations applied, and an S3-compatible store at `NBAF_S3_ENDPOINT_URL` (raw JSON
+is landed there; `docker compose up` doesn't start one):
 
 ```bash
 uv run nbaforecast-backfill                       # full PBP era, 1996-97 → present

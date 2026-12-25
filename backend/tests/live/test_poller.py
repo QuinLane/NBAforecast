@@ -274,7 +274,7 @@ def test_failure_delay_backs_off() -> None:
         return failure_delay(error, failures=failures, poll_seconds=10)
 
     error = FeedUnavailableError("HTTP 500")
-    assert [delay(error, n) for n in (1, 2, 3, 10)] == [20, 40, 80, 300]
+    assert [delay(error, n) for n in (1, 2, 3, 10, 5000)] == [20, 40, 80, 300, 300]
     assert delay(FeedUnavailableError("HTTP 429", retry_after=600), 1) == 600
     assert delay(FeedRefusedError("HTTP 403"), 1) == 15 * 60
 

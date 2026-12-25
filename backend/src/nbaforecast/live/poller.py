@@ -51,7 +51,8 @@ def failure_delay(error: Exception, *, failures: int, poll_seconds: float) -> fl
     """Seconds to wait after the ``failures``-th failed cycle in a row."""
     if isinstance(error, FeedRefusedError):
         return IDLE_SECONDS
-    backoff = min(poll_seconds * 2.0**failures, MAX_BACKOFF_SECONDS)
+    # Capping the exponent too: a float overflows after days of failures.
+    backoff = min(poll_seconds * 2.0 ** min(failures, 30), MAX_BACKOFF_SECONDS)
     asked = error.retry_after if isinstance(error, FeedUnavailableError) else None
     return max(backoff, asked or 0.0)
 

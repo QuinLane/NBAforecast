@@ -7,7 +7,7 @@
 # Usage:
 #   docker-compose up                                 # infra + API
 #   docker-compose --profile workers up               # + Prefect worker and MinIO (M1+)
-#   docker-compose --profile live up                  # + live poller (M4+)
+#   docker-compose --profile live up                  # + live poller (feed refuses us; use --replay)
 #   docker-compose --profile with-frontend up         # + Next.js dev server (T0.5+)
 #
 # Ports:
@@ -207,7 +207,9 @@ services:
       - ./backend/src:/app/backend/src:ro
     command: ["nbaforecast-worker"]
 
-  # Profile: live — activate after M4 (live poller exists)
+  # Profile: live — polls the NBA's live feed, which currently refuses us (HTTP 403).
+  # Replay a finished game instead:
+  #   docker compose run --rm poller nbaforecast-poller --replay 0022500001
   poller:
     build:
       context: .

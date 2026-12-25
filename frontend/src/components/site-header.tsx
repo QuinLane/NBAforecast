@@ -6,6 +6,7 @@ import { HeaderSearch } from "@/components/header-search";
 
 const NAV = [
   { href: "/games", label: "Games" },
+  { href: "/live", label: "Live" },
   { href: "/rapm", label: "RAPM" },
   { href: "/players", label: "Players" },
   { href: "/teams", label: "Teams" },

@@ -75,6 +75,7 @@ dev = [
     # type stubs
     "types-redis>=4.6.0",
     "pandas-stubs>=2.2.0",
+    "fakeredis>=2.26.0",
 ]
 
 # mypy is run from inside backend/, so mypy_path is relative here.
@@ -92,6 +93,7 @@ plugins            = ["pydantic.mypy"]
 testpaths    = ["tests"]
 asyncio_mode = "auto"
 addopts      = "-ra -q"
+markers      = ["real_redis: needs a Redis server; skipped locally without one, required in CI"]
 
 [[tool.mypy.overrides]]
 module = [

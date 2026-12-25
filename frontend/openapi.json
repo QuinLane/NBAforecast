@@ -1071,6 +1071,66 @@
     }
    }
   },
+  "/api/v1/live/games": {
+   "get": {
+    "tags": [
+     "live"
+    ],
+    "summary": "List Live Games",
+    "operationId": "list_live_games_api_v1_live_games_get",
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/LiveGames"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "/api/v1/live/games/{game_id}/stream": {
+   "get": {
+    "tags": [
+     "live"
+    ],
+    "summary": "Stream Live Game",
+    "description": "Server-Sent Events: the game's latest state, then every change until it is over.",
+    "operationId": "stream_live_game_api_v1_live_games__game_id__stream_get",
+    "parameters": [
+     {
+      "name": "game_id",
+      "in": "path",
+      "required": true,
+      "schema": {
+       "type": "string",
+       "title": "Game Id"
+      }
+     }
+    ],
+    "responses": {
+     "200": {
+      "description": "LiveGameState events",
+      "content": {
+       "text/event-stream": {}
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
   "/api/v1/models/champions": {
    "get": {
     "tags": [
@@ -1808,6 +1868,134 @@
     ],
     "title": "LeaderboardEntry",
     "description": "One row of a generic stat leaderboard \u2014 ``GET /stats/leaderboards``."
+   },
+   "LiveGameState": {
+    "properties": {
+     "game_id": {
+      "type": "string",
+      "title": "Game Id"
+     },
+     "mode": {
+      "type": "string",
+      "enum": [
+       "live",
+       "replay"
+      ],
+      "title": "Mode"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "scheduled",
+       "live",
+       "final",
+       "postponed"
+      ],
+      "title": "Status"
+     },
+     "status_text": {
+      "type": "string",
+      "title": "Status Text"
+     },
+     "start_time": {
+      "anyOf": [
+       {
+        "type": "string",
+        "format": "date-time"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Start Time"
+     },
+     "home_team": {
+      "$ref": "#/components/schemas/LiveTeam"
+     },
+     "away_team": {
+      "$ref": "#/components/schemas/LiveTeam"
+     },
+     "point": {
+      "anyOf": [
+       {
+        "$ref": "#/components/schemas/WinProbabilityPoint"
+       },
+       {
+        "type": "null"
+       }
+      ]
+     },
+     "seen_at": {
+      "type": "string",
+      "format": "date-time",
+      "title": "Seen At"
+     },
+     "version": {
+      "type": "integer",
+      "title": "Version",
+      "default": 0
+     },
+     "stale": {
+      "type": "boolean",
+      "title": "Stale"
+     }
+    },
+    "type": "object",
+    "required": [
+     "game_id",
+     "mode",
+     "status",
+     "status_text",
+     "start_time",
+     "home_team",
+     "away_team",
+     "point",
+     "seen_at",
+     "stale"
+    ],
+    "title": "LiveGameState",
+    "description": "A live update as a reader sees it."
+   },
+   "LiveGames": {
+    "properties": {
+     "games": {
+      "items": {
+       "$ref": "#/components/schemas/LiveGameState"
+      },
+      "type": "array",
+      "title": "Games"
+     }
+    },
+    "type": "object",
+    "required": [
+     "games"
+    ],
+    "title": "LiveGames",
+    "description": "``GET /live/games``: every game the poller knows about, in tip-off order."
+   },
+   "LiveTeam": {
+    "properties": {
+     "team_id": {
+      "type": "integer",
+      "title": "Team Id"
+     },
+     "abbreviation": {
+      "type": "string",
+      "title": "Abbreviation"
+     },
+     "full_name": {
+      "type": "string",
+      "title": "Full Name"
+     }
+    },
+    "type": "object",
+    "required": [
+     "team_id",
+     "abbreviation",
+     "full_name"
+    ],
+    "title": "LiveTeam",
+    "description": "Team identity carried in the update: today's games are not in Postgres yet."
    },
    "Page_GameSummary_": {
     "properties": {

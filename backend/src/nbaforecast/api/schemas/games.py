@@ -5,6 +5,7 @@ from datetime import date, datetime
 from pydantic import BaseModel
 
 from nbaforecast.explain.schema import Explanation
+from nbaforecast.models.win_probability.timeline import WinProbabilityPoint
 
 
 class TeamSummary(BaseModel):
@@ -84,29 +85,6 @@ class GameBoxScore(BaseModel):
     status: str
     home: BoxScoreTeam
     away: BoxScoreTeam
-
-
-class WinProbabilityDriver(BaseModel):
-    """One factor moving the in-game win probability at a moment (thinking panel)."""
-
-    label: str  # humanized, e.g. "Score margin"
-    value: str  # formatted current value, e.g. "+6" or "Q4 · 9:28"
-    contribution: float  # probability points this factor adds/removes at this moment
-    direction: str  # "up" | "down"
-
-
-class WinProbabilityPoint(BaseModel):
-    """One moment on the in-game win-probability timeline (one play-by-play event)."""
-
-    event_num: int
-    period: int
-    clock: str  # game clock in the period, "MM:SS"
-    seconds_remaining: int  # total seconds left in the game — the timeline x-axis
-    home_score: int
-    away_score: int
-    home_win_prob: float
-    description: str | None
-    drivers: list[WinProbabilityDriver]
 
 
 class GameWinProbabilityTimeline(BaseModel):

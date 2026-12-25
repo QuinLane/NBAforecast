@@ -5,6 +5,7 @@
 > deliberately bypasses the nightly batch pipeline.
 > Parent: [master-plan.md](master-plan.md). Consumes: [feature-engineering.md](feature-engineering.md)
 > (game-state features), [modeling.md](modeling.md) (live champion), [explainability.md](explainability.md).
+> **What was actually built, and what changed: [live-system-build.md](live-system-build.md).**
 > Surfaced via [backend-api.md](backend-api.md) (SSE) → [frontend.md](frontend.md).
 
 ---

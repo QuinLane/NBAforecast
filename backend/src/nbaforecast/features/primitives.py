@@ -50,12 +50,20 @@ def rolling_as_of(
     Time-ordered within each group, then ``shift(1)`` before rolling so the current row is
     excluded from its own aggregate — e.g. a team's "rolling net rating over its last 10 games"
     for tonight's game never includes tonight's own result.
+
+    Uses pandas' grouped rolling rather than ``_grouped_as_of``: with hundreds of players, a
+    Python loop over the groups took most of a props request's time.
     """
-
-    def _fn(g: pd.DataFrame) -> pd.Series:
-        return g[value].shift(1).rolling(window, min_periods=min_periods).agg(agg)
-
-    return _grouped_as_of(df, group_keys, datetime_col, _fn)
+    keys = [group_keys] if isinstance(group_keys, str) else list(group_keys)
+    ordered = df.sort_values(datetime_col, kind="mergesort")
+    prior = ordered.groupby(keys, sort=False)[value].shift(1)
+    rolled = (
+        prior.groupby([ordered[key] for key in keys], sort=False)
+        .rolling(window, min_periods=min_periods)
+        .agg(agg)
+    )
+    # The result is indexed by (*keys, original index); drop the keys to realign.
+    return rolled.droplevel(list(range(len(keys)))).reindex(df.index)
 
 
 def as_of_join(
@@ -94,12 +102,10 @@ def days_rest(df: pd.DataFrame, group_keys: str | Sequence[str], datetime_col: s
     only the *previous* game's date is the leakage-sensitive part, and that is always strictly
     earlier by construction).
     """
-
-    def _fn(g: pd.DataFrame) -> pd.Series:
-        result: pd.Series = g[datetime_col].diff().dt.days
-        return result
-
-    return _grouped_as_of(df, group_keys, datetime_col, _fn)
+    keys = [group_keys] if isinstance(group_keys, str) else list(group_keys)
+    ordered = df.sort_values(datetime_col, kind="mergesort")
+    result: pd.Series = ordered.groupby(keys, sort=False)[datetime_col].diff().dt.days
+    return result.reindex(df.index)
 
 
 def schedule_density(

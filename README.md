@@ -21,7 +21,7 @@ model's reasoning, not gospel.
 |---------|--------------|
 | Game prediction | Win probability, point spread, and total points for upcoming games |
 | Player props | Projected points / rebounds / assists / threes per player, with ranges |
-| Live win probability | In-game win % that updates off live play-by-play, plus a post-game replay |
+| Live win probability | In-game win % streamed to the browser as a game plays (replays of finished games for now, not live ones) |
 | RAPM | Each player's independent on-court value (offense and defense), via regression on lineup data |
 | Stats hub | Player and team pages, shot charts, leaderboards |
 | Explanations | Every prediction shows its top drivers as a breakdown |

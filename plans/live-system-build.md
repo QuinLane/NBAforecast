@@ -65,7 +65,7 @@ Each slice works end to end on its own.
 | 4 | `GET /live/games/{id}/stream` | Watch the replay arrive with `curl -N` | built |
 | 5 | NBA feed client + polite schedule | Poll real games, **if the feed accepts us** (§13) | built, never run against the real feed |
 | 6 | `/live` and `/live/[id]` pages | Watch it in the browser | built |
-| 7 | Benchmark script | Measure delay and viewers | built, not yet run against a real Redis |
+| 7 | Benchmark script | Measure delay and viewers | built, results in §10 |
 | 8 | History list, so a late viewer sees the whole curve | | **not built** |
 | 9 | One Redis subscription per game per API process | More viewers per process | **not built** |
 | 10 | ESPN fallback feed | Survive one feed stalling | **not built** |
@@ -278,10 +278,11 @@ docker compose up -d redis api
 cd backend && uv run python ../scripts/bench_live.py --viewers 100 --updates 50
 ```
 
-**Results:** none yet with a real Redis. A browser smoke test on one machine (2026-12-24, 40
-updates, one viewer, through the Next proxy, small test model, **in-memory `fakeredis`, not
-Redis**) gave 17 ms median and 22 ms p95 from `seen_at` to the browser. It shows the path works; it
-is not a Redis number and should not be quoted as one.
+**Results** (2026-12-24, one Windows PC, API and Redis 7.4.12 in Docker Desktop, 100 viewers, 50
+updates 0.2 s apart): all 5,000 updates received, no failed streams, delay from publish to viewer
+**p50 14.9 ms, p95 19.7 ms, max 30.3 ms**. Everything ran on one machine, so this includes no
+internet delay, no model time and no browser drawing. The limit was not reached: 100 is the most
+viewers tried.
 
 `bench_live.py` cannot be tried against `fakeredis`' TCP server: that server never delivers
 published messages to a waiting subscriber (checked with plain redis-py). It needs a real Redis.
@@ -318,6 +319,7 @@ published messages to a waiting subscriber (checked with plain redis-py). It nee
 
 1. **Where live data comes from.** The feed refuses an honest client. Options: imitate Chrome as the
    batch code does (works around a refusal, so check the NBA's terms), use a licensed feed, or keep
-   live as replay only. Until this is decided, replay is the only mode known to work.
+   live as replay only. **For now (2026-12-24): replay only.** Real polling stays in the code but is
+   not run; it only starts if someone runs the `live` Docker profile or the bare command.
 2. **Pre-game strength.** Adding the pre-game probability as a model input would make tip-off
    meaningful. That means retraining and a leakage check.

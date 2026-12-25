@@ -191,22 +191,21 @@ def _scheduled_player_rows(
 
 # ── Expanding (season-to-date) helper ───────────────────────────────────────────────────────
 # Not in features/primitives.py: primitives scopes rolling/as-of-join/rest/density/travel only
-# (feature-engineering.md Prompt 1). Mirrors team_game.py's own ``_expanding_as_of``.
+# (feature-engineering.md Prompt 1). Same result as team_game.py's own ``_expanding_as_of``, but
+# grouped by pandas instead of looping: there are hundreds of players, not 30 teams.
 
 
 def _expanding_as_of(
     df: pd.DataFrame, group_keys: str | list[str], value: str, datetime_col: str
 ) -> pd.Series:
     keys = [group_keys] if isinstance(group_keys, str) else group_keys
-    parts = [
-        group.sort_values(datetime_col, kind="mergesort")[value]
-        .shift(1)
-        .expanding(min_periods=1)
-        .mean()
-        for _, group in df.groupby(keys, sort=False)
-    ]
-    result = pd.concat(parts) if parts else pd.Series(dtype="float64")
-    return result.reindex(df.index)
+    ordered = df.sort_values(datetime_col, kind="mergesort")
+    prior = ordered.groupby(keys, sort=False)[value].shift(1)
+    expanded = (
+        prior.groupby([ordered[key] for key in keys], sort=False).expanding(min_periods=1).mean()
+    )
+    # The result is indexed by (*keys, original index); drop the keys to realign.
+    return expanded.droplevel(list(range(len(keys)))).reindex(df.index)
 
 
 # ── Feature groups ──────────────────────────────────────────────────────────────────────────

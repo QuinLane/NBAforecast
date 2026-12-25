@@ -98,7 +98,8 @@ describe("PredictionExplainer", () => {
     expect(onFull).toHaveBeenCalledOnce();
   });
 
-  it("hides 'See all' and shows count when > 5 contributions", () => {
+  it("shows only the top 5 collapsed, then expands and collapses again", async () => {
+    const user = userEvent.setup();
     const manyContribs = Array.from({ length: 12 }, (_, i) => ({
       feature: `f${i}`,
       display_label: `Feature ${i}`,
@@ -113,19 +114,47 @@ describe("PredictionExplainer", () => {
         onRequestFull={vi.fn()}
       />,
     );
-    expect(screen.queryByText("See all drivers")).not.toBeInTheDocument();
-    expect(screen.getByText(/Showing all 12 drivers/)).toBeInTheDocument();
+    // Collapsed: first 5 shown, the rest hidden behind "See all drivers".
+    expect(screen.getByText("Feature 0")).toBeInTheDocument();
+    expect(screen.queryByText("Feature 11")).not.toBeInTheDocument();
+
+    await user.click(screen.getByText("See all drivers"));
+    expect(screen.getByText("Feature 11")).toBeInTheDocument();
+
+    await user.click(screen.getByText("Show fewer"));
+    expect(screen.queryByText("Feature 11")).not.toBeInTheDocument();
   });
 
-  it("shows log-odds toggle button and switches label on click", async () => {
+  it("hides drivers whose contribution rounds to 0.0%", async () => {
     const user = userEvent.setup();
+    const contribs = [
+      {
+        feature: "big",
+        display_label: "Big driver",
+        raw_value: 1,
+        formatted_value: "1",
+        contribution: 0.08,
+        direction: "up" as const,
+      },
+      {
+        feature: "rest",
+        display_label: "Back-to-back / rest",
+        raw_value: 0,
+        formatted_value: "0",
+        contribution: 0.0001,
+        direction: "up" as const,
+      },
+    ];
     render(
       <PredictionExplainer
-        explanation={makeExplanation()}
+        explanation={makeExplanation({ contributions: contribs })}
+        onRequestFull={vi.fn()}
       />,
     );
-    const toggle = screen.getByText("Show log-odds");
-    await user.click(toggle);
-    expect(screen.getByText("Show probability %")).toBeInTheDocument();
+    expect(screen.getByText("Big driver")).toBeInTheDocument();
+    expect(screen.queryByText("Back-to-back / rest")).not.toBeInTheDocument();
+
+    await user.click(screen.getByText("See all drivers"));
+    expect(screen.getByText(/1 other factor had no meaningful effect/)).toBeInTheDocument();
   });
 });

@@ -939,6 +939,16 @@
       }
      },
      {
+      "name": "direction",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "default": "desc",
+       "title": "Direction"
+      }
+     },
+     {
       "name": "min_poss",
       "in": "query",
       "required": false,
@@ -1027,6 +1037,16 @@
       }
      },
      {
+      "name": "direction",
+      "in": "query",
+      "required": false,
+      "schema": {
+       "type": "string",
+       "default": "desc",
+       "title": "Direction"
+      }
+     },
+     {
       "name": "page",
       "in": "query",
       "required": false,
@@ -1053,7 +1073,7 @@
       "content": {
        "application/json": {
         "schema": {
-         "$ref": "#/components/schemas/Page_LeaderboardEntry_"
+         "$ref": "#/components/schemas/Page_LeaderboardRow_"
         }
        }
       }
@@ -1768,7 +1788,7 @@
     "title": "HeadToHead",
     "description": "``GET /teams/{team_id}/head-to-head`` \u2014 the series between two teams and its record."
    },
-   "LeaderboardEntry": {
+   "LeaderboardRow": {
     "properties": {
      "player_id": {
       "type": "integer",
@@ -1785,29 +1805,61 @@
       ],
       "title": "Full Name"
      },
-     "stat": {
-      "type": "string",
-      "title": "Stat"
-     },
-     "value": {
-      "type": "number",
-      "title": "Value"
-     },
      "games_played": {
       "type": "integer",
       "title": "Games Played"
+     },
+     "min": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Min"
+     },
+     "pts": {
+      "type": "number",
+      "title": "Pts"
+     },
+     "reb": {
+      "type": "number",
+      "title": "Reb"
+     },
+     "ast": {
+      "type": "number",
+      "title": "Ast"
+     },
+     "stl": {
+      "type": "number",
+      "title": "Stl"
+     },
+     "blk": {
+      "type": "number",
+      "title": "Blk"
+     },
+     "fg3m": {
+      "type": "number",
+      "title": "Fg3M"
      }
     },
     "type": "object",
     "required": [
      "player_id",
      "full_name",
-     "stat",
-     "value",
-     "games_played"
+     "games_played",
+     "min",
+     "pts",
+     "reb",
+     "ast",
+     "stl",
+     "blk",
+     "fg3m"
     ],
-    "title": "LeaderboardEntry",
-    "description": "One row of a generic stat leaderboard \u2014 ``GET /stats/leaderboards``."
+    "title": "LeaderboardRow",
+    "description": "One row of the stats leaderboard \u2014 ``GET /stats/leaderboards``.\n\nA full per-game statline so the frontend can render a sortable table and re-sort by any\ncolumn without a round-trip; ``sort`` decides only the ordering (and which column the UI\nhighlights). All averages are per game across the (optionally season-scoped) sample."
    },
    "Page_GameSummary_": {
     "properties": {
@@ -1840,11 +1892,11 @@
     ],
     "title": "Page[GameSummary]"
    },
-   "Page_LeaderboardEntry_": {
+   "Page_LeaderboardRow_": {
     "properties": {
      "items": {
       "items": {
-       "$ref": "#/components/schemas/LeaderboardEntry"
+       "$ref": "#/components/schemas/LeaderboardRow"
       },
       "type": "array",
       "title": "Items"
@@ -1869,7 +1921,7 @@
      "page",
      "page_size"
     ],
-    "title": "Page[LeaderboardEntry]"
+    "title": "Page[LeaderboardRow]"
    },
    "Page_PlayerSummary_": {
     "properties": {

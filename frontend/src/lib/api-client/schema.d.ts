@@ -614,20 +614,34 @@ export interface components {
             games: components["schemas"]["GameSummary"][];
         };
         /**
-         * LeaderboardEntry
-         * @description One row of a generic stat leaderboard — ``GET /stats/leaderboards``.
+         * LeaderboardRow
+         * @description One row of the stats leaderboard — ``GET /stats/leaderboards``.
+         *
+         *     A full per-game statline so the frontend can render a sortable table and re-sort by any
+         *     column without a round-trip; ``sort`` decides only the ordering (and which column the UI
+         *     highlights). All averages are per game across the (optionally season-scoped) sample.
          */
-        LeaderboardEntry: {
+        LeaderboardRow: {
             /** Player Id */
             player_id: number;
             /** Full Name */
             full_name: string | null;
-            /** Stat */
-            stat: string;
-            /** Value */
-            value: number;
             /** Games Played */
             games_played: number;
+            /** Min */
+            min: number | null;
+            /** Pts */
+            pts: number;
+            /** Reb */
+            reb: number;
+            /** Ast */
+            ast: number;
+            /** Stl */
+            stl: number;
+            /** Blk */
+            blk: number;
+            /** Fg3M */
+            fg3m: number;
         };
         /** Page[GameSummary] */
         Page_GameSummary_: {
@@ -640,10 +654,10 @@ export interface components {
             /** Page Size */
             page_size: number;
         };
-        /** Page[LeaderboardEntry] */
-        Page_LeaderboardEntry_: {
+        /** Page[LeaderboardRow] */
+        Page_LeaderboardRow_: {
             /** Items */
-            items: components["schemas"]["LeaderboardEntry"][];
+            items: components["schemas"]["LeaderboardRow"][];
             /** Total */
             total: number;
             /** Page */
@@ -1557,6 +1571,7 @@ export interface operations {
                 window?: number;
                 as_of?: string | null;
                 sort?: string;
+                direction?: string;
                 min_poss?: number;
                 page?: number;
                 page_size?: number;
@@ -1592,6 +1607,7 @@ export interface operations {
             query: {
                 stat: string;
                 season?: string | null;
+                direction?: string;
                 page?: number;
                 page_size?: number;
             };
@@ -1607,7 +1623,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Page_LeaderboardEntry_"];
+                    "application/json": components["schemas"]["Page_LeaderboardRow_"];
                 };
             };
             /** @description Validation Error */

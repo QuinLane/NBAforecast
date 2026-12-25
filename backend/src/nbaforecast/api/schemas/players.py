@@ -126,12 +126,39 @@ class TeamSummary(BaseModel):
     division: str | None
 
 
+class TeamSeasonStats(BaseModel):
+    """A team's season-to-date profile stats — the season block on a team page.
+
+    Ratings/pace come from the latest ``features_team_game`` row for the team+season (season-to-
+    date, so they reflect the whole season once it's played out). Per-game points are from the
+    ``games`` table; rebounds/assists are aggregated from box scores. Any field is ``None`` when
+    the underlying data isn't available for the season (e.g. pre-possession-era pace).
+    """
+
+    off_rating: float | None
+    def_rating: float | None
+    net_rating: float | None
+    pace: float | None
+    pts: float | None
+    opp_pts: float | None
+    reb: float | None
+    ast: float | None
+
+
 class TeamProfile(BaseModel):
-    """``GET /teams/{team_id}/profile`` — record + roster + recent games for a team page."""
+    """``GET /teams/{team_id}/profile`` — record + roster + recent games for a team page.
+
+    Scoped to ``season`` (the resolved season, latest by default). ``available_seasons`` drives
+    the season selector; ``stats`` is the season block (``None`` when the team has no games in the
+    season).
+    """
 
     team: TeamSummary
+    season: str | None
+    available_seasons: list[str]
     wins: int
     losses: int
+    stats: TeamSeasonStats | None
     roster: list[PlayerSummary]
     recent_games: list[GameSummary]
 
@@ -146,11 +173,21 @@ class HeadToHead(BaseModel):
     games: list[GameSummary]
 
 
-class LeaderboardEntry(BaseModel):
-    """One row of a generic stat leaderboard — ``GET /stats/leaderboards``."""
+class LeaderboardRow(BaseModel):
+    """One row of the stats leaderboard — ``GET /stats/leaderboards``.
+
+    A full per-game statline so the frontend can render a sortable table and re-sort by any
+    column without a round-trip; ``sort`` decides only the ordering (and which column the UI
+    highlights). All averages are per game across the (optionally season-scoped) sample.
+    """
 
     player_id: int
     full_name: str | None
-    stat: str
-    value: float
     games_played: int
+    min: float | None
+    pts: float
+    reb: float
+    ast: float
+    stl: float
+    blk: float
+    fg3m: float

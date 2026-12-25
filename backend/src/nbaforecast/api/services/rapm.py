@@ -41,15 +41,17 @@ async def rapm_leaderboard(
     window: int = DEFAULT_WINDOW,
     as_of: date_type | None = None,
     sort: str = "rapm",
+    direction: str = "desc",
     min_poss: int = DEFAULT_MIN_POSS,
     page: int = 1,
     page_size: int = 25,
 ) -> Page[RapmEntry]:
-    """``GET /rapm`` — one snapshot's players ranked by the chosen metric (descending).
+    """``GET /rapm`` — one snapshot's players ranked by the chosen metric.
 
     ``as_of`` defaults to the latest snapshot date for ``window``; ``sort`` is one of
-    ``rapm``/``orapm``/``drapm``/``possessions``. ``min_poss`` drops small-sample ratings
-    (0 shows everyone). Raises ``KeyError`` for an unknown ``sort`` (router → 400).
+    ``rapm``/``orapm``/``drapm``/``possessions``; ``direction`` is ``desc`` (default) or ``asc``.
+    ``min_poss`` drops small-sample ratings (0 shows everyone). Raises ``KeyError`` for an unknown
+    ``sort`` (router → 400).
     """
     if sort not in SORTABLE_COLUMNS:
         raise KeyError(sort)
@@ -68,8 +70,9 @@ async def rapm_leaderboard(
     total = (await session.execute(select(func.count()).select_from(base.subquery()))).scalar_one()
 
     sort_column = SORTABLE_COLUMNS[sort]
+    ordered = sort_column.asc() if direction == "asc" else sort_column.desc()
     paged = (
-        base.order_by(sort_column.desc().nullslast())
+        base.order_by(ordered.nullslast())
         .offset((page - 1) * page_size)
         .limit(page_size)
     )

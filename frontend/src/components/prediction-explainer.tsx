@@ -6,11 +6,7 @@ import type { components } from "@/lib/api-client";
 type Explanation = components["schemas"]["Explanation"];
 type Contribution = components["schemas"]["Contribution"];
 
-interface Props {
-  explanation: Explanation;
-  onRequestFull?: () => void;
-  fullLoading?: boolean;
-}
+const TOP_N = 5;
 
 function formatUnits(value: number, units: Explanation["units"]): string {
   if (units === "probability_points") return `${(value * 100).toFixed(1)}%`;
@@ -23,6 +19,13 @@ function formatContribution(value: number, units: Explanation["units"]): string 
   if (units === "probability_points") return `${sign}${(value * 100).toFixed(1)}%`;
   if (units === "log_odds") return `${sign}${value.toFixed(3)}`;
   return `${sign}${value.toFixed(2)}`;
+}
+
+/** A driver whose contribution rounds to zero at the displayed precision — hidden by default. */
+function isNegligible(value: number, units: Explanation["units"]): boolean {
+  if (units === "probability_points") return Math.abs(value * 100) < 0.05;
+  if (units === "log_odds") return Math.abs(value) < 0.0005;
+  return Math.abs(value) < 0.005;
 }
 
 function ContributionRow({
@@ -39,7 +42,7 @@ function ContributionRow({
 
   return (
     <div className="flex items-center gap-3 py-1.5">
-      <div className="w-36 shrink-0 text-right text-sm text-zinc-400 truncate">
+      <div className="w-40 shrink-0 text-right text-sm text-muted-foreground leading-tight">
         {contribution.display_label}
       </div>
       <div className="flex-1 flex items-center gap-1 min-w-0">
@@ -47,19 +50,19 @@ function ContributionRow({
         <div className="flex-1 flex justify-end">
           {!isUp && (
             <div
-              className="h-5 rounded-sm bg-red-500/80"
+              className="h-5 rounded-sm bg-negative/80"
               style={{ width: `${widthPct}%` }}
               aria-hidden="true"
             />
           )}
         </div>
         {/* center line */}
-        <div className="w-px h-5 bg-zinc-600 shrink-0" />
+        <div className="w-px h-5 bg-border shrink-0" />
         {/* positive side */}
         <div className="flex-1">
           {isUp && (
             <div
-              className="h-5 rounded-sm bg-emerald-500/80"
+              className="h-5 rounded-sm bg-positive/80"
               style={{ width: `${widthPct}%` }}
               aria-hidden="true"
             />
@@ -67,15 +70,21 @@ function ContributionRow({
         </div>
       </div>
       <div
-        className={`w-16 shrink-0 text-sm font-mono ${isUp ? "text-emerald-400" : "text-red-400"}`}
+        className={`w-16 shrink-0 text-sm font-mono ${isUp ? "text-positive" : "text-negative"}`}
       >
         {formatContribution(contribution.contribution, units)}
       </div>
-      <div className="w-20 shrink-0 text-xs text-zinc-500 truncate">
+      <div className="w-20 shrink-0 text-xs text-muted-foreground truncate">
         {contribution.formatted_value}
       </div>
     </div>
   );
+}
+
+interface Props {
+  explanation: Explanation;
+  onRequestFull?: () => void;
+  fullLoading?: boolean;
 }
 
 export function PredictionExplainer({
@@ -83,93 +92,96 @@ export function PredictionExplainer({
   onRequestFull,
   fullLoading,
 }: Props) {
-  const [showLogOdds, setShowLogOdds] = useState(false);
+  const [expanded, setExpanded] = useState(false);
 
-  const contributions = explanation.contributions;
-  const displayUnits: Explanation["units"] = showLogOdds
-    ? "log_odds"
-    : explanation.units;
+  const units = explanation.units;
+
+  // Drivers with no meaningful effect (e.g. neither team on a back-to-back) round to 0.0% and
+  // are pure clutter — drop them from the list and just note how many there were.
+  const meaningful = explanation.contributions.filter(
+    (c) => !isNegligible(c.contribution, units),
+  );
+  const negligibleCount = explanation.contributions.length - meaningful.length;
+
+  const visible = expanded ? meaningful : meaningful.slice(0, TOP_N);
   const maxAbs =
-    contributions.length > 0
-      ? Math.max(...contributions.map((c) => Math.abs(c.contribution)))
-      : 0;
+    visible.length > 0 ? Math.max(...visible.map((c) => Math.abs(c.contribution))) : 0;
 
-  function handleSeeAll() {
+  // There may be more drivers to load: either we're already showing a truncated set, or the
+  // parent can fetch the full explanation on demand.
+  const canExpand = !expanded && (meaningful.length > TOP_N || onRequestFull != null);
+
+  function handleExpand() {
+    setExpanded(true);
     onRequestFull?.();
   }
-
-  const isTopFive = contributions.length <= 5;
 
   return (
     <section
       aria-label="Prediction explanation"
-      className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-4 space-y-4"
+      className="rounded-xl border border-border bg-card/60 p-4 space-y-4"
     >
       {/* Header row */}
       <div className="flex items-center justify-between">
-        <h3 className="text-sm font-semibold text-zinc-200">
+        <h3 className="text-sm font-semibold text-foreground">
           Win probability drivers
         </h3>
-        <button
-          onClick={() => setShowLogOdds((v) => !v)}
-          className="text-xs text-zinc-500 hover:text-zinc-300 underline underline-offset-2 transition-colors"
-          aria-pressed={showLogOdds}
-        >
-          {showLogOdds ? "Show probability %" : "Show log-odds"}
-        </button>
       </div>
 
       {/* Baseline */}
-      <div className="flex justify-between text-sm border-b border-zinc-800 pb-3">
-        <span className="text-zinc-500">Model average (baseline)</span>
-        <span className="font-mono text-zinc-400">
-          {formatUnits(explanation.baseline, displayUnits)}
+      <div className="flex justify-between items-baseline text-sm border-b border-border pb-3">
+        <span className="text-muted-foreground">
+          League-average starting point (50/50)
+        </span>
+        <span className="font-mono text-muted-foreground">
+          {formatUnits(explanation.baseline, units)}
         </span>
       </div>
 
       {/* Contributions */}
-      <div
-        role="list"
-        aria-label="Feature contributions"
-        className="space-y-0.5"
-      >
-        {contributions.map((c) => (
+      <div role="list" aria-label="Feature contributions" className="space-y-0.5">
+        {visible.map((c) => (
           <div key={c.feature} role="listitem">
-            <ContributionRow
-              contribution={c}
-              maxAbs={maxAbs}
-              units={displayUnits}
-            />
+            <ContributionRow contribution={c} maxAbs={maxAbs} units={units} />
           </div>
         ))}
       </div>
 
-      {/* See all / see less */}
-      {isTopFive && onRequestFull && (
+      {/* Expand / collapse */}
+      {canExpand && (
         <button
-          onClick={handleSeeAll}
+          onClick={handleExpand}
           disabled={fullLoading}
-          className="text-xs text-zinc-500 hover:text-zinc-300 underline underline-offset-2 transition-colors disabled:opacity-50"
+          className="text-xs text-brand hover:text-brand/80 underline underline-offset-2 transition-colors disabled:opacity-50"
         >
           {fullLoading ? "Loading…" : "See all drivers"}
         </button>
       )}
-      {!isTopFive && (
-        <p className="text-xs text-zinc-600">
-          Showing all {contributions.length} drivers.
+      {expanded && meaningful.length > TOP_N && (
+        <button
+          onClick={() => setExpanded(false)}
+          className="text-xs text-brand hover:text-brand/80 underline underline-offset-2 transition-colors"
+        >
+          Show fewer
+        </button>
+      )}
+      {expanded && negligibleCount > 0 && (
+        <p className="text-xs text-muted-foreground/70">
+          {negligibleCount} other factor{negligibleCount === 1 ? "" : "s"} had no
+          meaningful effect on this prediction.
         </p>
       )}
 
       {/* Final prediction */}
-      <div className="flex justify-between text-sm border-t border-zinc-800 pt-3">
-        <span className="text-zinc-400 font-medium">Home win probability</span>
-        <span className="font-mono font-semibold text-zinc-100">
-          {formatUnits(explanation.prediction, displayUnits)}
+      <div className="flex justify-between text-sm border-t border-border pt-3">
+        <span className="text-foreground font-medium">Home win probability</span>
+        <span className="font-mono font-semibold text-foreground">
+          {formatUnits(explanation.prediction, units)}
         </span>
       </div>
 
       {/* Honesty caveat */}
-      <p className="text-xs text-zinc-600 leading-relaxed">
+      <p className="text-xs text-muted-foreground/80 leading-relaxed">
         {explanation.notes}{" "}
         <span className="italic">
           SHAP explains the model&apos;s reasoning, not causation.

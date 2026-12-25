@@ -2,10 +2,12 @@ import { useQuery } from "@tanstack/react-query";
 import { apiClient } from "../api-client/client";
 
 export type LeaderboardStat = "pts" | "reb" | "ast" | "stl" | "blk" | "fg3m";
+export type SortDirection = "asc" | "desc";
 
 export type LeaderboardParams = {
   stat: LeaderboardStat;
   season?: string;
+  direction?: SortDirection;
   page?: number;
   page_size?: number;
 };

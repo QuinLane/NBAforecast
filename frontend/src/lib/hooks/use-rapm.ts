@@ -2,10 +2,12 @@ import { useQuery } from "@tanstack/react-query";
 import { apiClient } from "../api-client/client";
 
 export type RapmSort = "rapm" | "orapm" | "drapm" | "possessions";
+export type RapmDirection = "asc" | "desc";
 
 export type RapmParams = {
   window?: number;
   sort?: RapmSort;
+  direction?: RapmDirection;
   as_of?: string;
   min_poss?: number;
   page?: number;

@@ -12,6 +12,45 @@ import {
   useGamePrediction,
   useGamePredictionFullExplanation,
 } from "@/lib/hooks";
+import type { components } from "@/lib/api-client";
+
+type GameTeam = components["schemas"]["nbaforecast__api__schemas__games__TeamSummary"];
+
+/** One side of the score box: logo + abbreviation link to the team page, name, and score. */
+function TeamColumn({
+  team,
+  score,
+  won,
+}: {
+  team: GameTeam;
+  score: number | null;
+  won: boolean;
+}) {
+  return (
+    <div className="flex-1 text-center">
+      <Link href={`/teams/${team.team_id}`} className="group inline-block">
+        <TeamLogo
+          teamId={team.team_id}
+          name={team.full_name}
+          className="size-12 mx-auto mb-1"
+        />
+        <div className="text-2xl font-bold transition-colors group-hover:text-brand">
+          {team.abbreviation}
+        </div>
+        <div className="text-xs text-muted-foreground transition-colors group-hover:text-brand/80">
+          {team.full_name}
+        </div>
+      </Link>
+      {score != null && (
+        <div
+          className={`text-3xl font-mono mt-1 ${won ? "text-positive font-semibold" : "text-foreground"}`}
+        >
+          {score}
+        </div>
+      )}
+    </div>
+  );
+}
 
 export default function GameDetailPage({
   params,
@@ -45,7 +84,7 @@ export default function GameDetailPage({
 
   if (gameQ.isError) {
     return (
-      <main className="p-8 text-center text-zinc-400">
+      <main className="p-8 text-center text-muted-foreground">
         Game not found.{" "}
         <Link href="/games" className="underline">
           Back to games
@@ -58,79 +97,68 @@ export default function GameDetailPage({
     <main className="max-w-2xl mx-auto px-4 py-8 space-y-6">
       <Link
         href="/games"
-        className="text-sm text-zinc-500 hover:text-zinc-300 transition-colors"
+        className="text-sm text-muted-foreground hover:text-foreground transition-colors"
       >
         ← All games
       </Link>
 
       {/* Game header */}
       {gameQ.isPending ? (
-        <div className="h-24 rounded-xl bg-zinc-800/50 animate-pulse" />
+        <div className="h-24 rounded-xl bg-muted/50 animate-pulse" />
       ) : game ? (
-        <section className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-5">
-          <div className="flex items-center justify-between gap-4">
-            <div className="text-center flex-1">
-              <TeamLogo
-                teamId={game.home_team.team_id}
-                name={game.home_team.full_name}
-                className="size-12 mx-auto mb-1"
-              />
-              <div className="text-2xl font-bold">{game.home_team.abbreviation}</div>
-              <div className="text-xs text-zinc-500">{game.home_team.full_name}</div>
-              {game.home_score != null && (
-                <div className="text-3xl font-mono mt-1">{game.home_score}</div>
-              )}
-            </div>
-            <div className="text-center">
-              <div className="text-zinc-500 text-sm">vs</div>
-              <div className="text-xs text-zinc-600 mt-1">{game.game_date}</div>
-              <div
-                className={`text-xs mt-1 px-2 py-0.5 rounded-full ${
-                  game.status === "final"
-                    ? "bg-zinc-700 text-zinc-400"
-                    : "bg-emerald-900/40 text-emerald-400"
-                }`}
-              >
-                {game.status}
+        (() => {
+          const bothScores = game.home_score != null && game.away_score != null;
+          const homeWon = bothScores && game.home_score! > game.away_score!;
+          const awayWon = bothScores && game.away_score! > game.home_score!;
+          const statusPill =
+            game.status === "live"
+              ? { label: "● Live", cls: "bg-positive/15 text-positive" }
+              : game.status === "final"
+                ? { label: "Final", cls: "bg-muted text-muted-foreground" }
+                : { label: "Scheduled", cls: "bg-muted text-muted-foreground" };
+          return (
+            <section className="rounded-xl border border-border bg-card/60 p-5">
+              {/* Status strip: date + game state (no more middle 'vs' column) */}
+              <div className="mb-4 flex items-center justify-center gap-2 text-xs">
+                <span className="text-muted-foreground">{game.game_date}</span>
+                <span className={`rounded-full px-2 py-0.5 ${statusPill.cls}`}>
+                  {statusPill.label}
+                </span>
               </div>
-            </div>
-            <div className="text-center flex-1">
-              <TeamLogo
-                teamId={game.away_team.team_id}
-                name={game.away_team.full_name}
-                className="size-12 mx-auto mb-1"
-              />
-              <div className="text-2xl font-bold">{game.away_team.abbreviation}</div>
-              <div className="text-xs text-zinc-500">{game.away_team.full_name}</div>
-              {game.away_score != null && (
-                <div className="text-3xl font-mono mt-1">{game.away_score}</div>
-              )}
-            </div>
-          </div>
-        </section>
+              <div className="flex items-center justify-between gap-4">
+                <TeamColumn team={game.home_team} score={game.home_score} won={homeWon} />
+                <div className="text-muted-foreground text-sm">–</div>
+                <TeamColumn team={game.away_team} score={game.away_score} won={awayWon} />
+              </div>
+            </section>
+          );
+        })()
       ) : null}
 
       {/* Win probability headline */}
       {predQ.isPending ? (
-        <div className="h-8 w-48 rounded bg-zinc-800/50 animate-pulse" />
+        <div className="h-8 w-48 rounded bg-muted/50 animate-pulse" />
       ) : prediction && favoredProb != null ? (
         <section className="space-y-2">
+          <div className="text-xs uppercase tracking-wide text-muted-foreground">
+            Pre-game forecast
+          </div>
           <div className="flex items-baseline gap-2">
-            <span className="text-4xl font-bold text-emerald-400">
+            <span className="text-4xl font-bold text-positive">
               {(favoredProb * 100).toFixed(1)}%
             </span>
-            <span className="text-zinc-500 text-sm">
+            <span className="text-muted-foreground text-sm">
               chance the {homeFavored ? "home" : "away"} team{" "}
-              <span className="text-zinc-300 font-medium">{favoredName}</span>{" "}
+              <span className="text-foreground font-medium">{favoredName}</span>{" "}
               beats {otherName}
             </span>
           </div>
           {(prediction.margin != null || prediction.total != null) && (
-            <p className="text-sm text-zinc-400">
+            <p className="text-sm text-muted-foreground">
               {prediction.margin != null && game && (
                 <>
                   Projected margin:{" "}
-                  <span className="font-mono text-zinc-200">
+                  <span className="font-mono text-foreground">
                     {prediction.margin >= 0
                       ? `${game.home_team.abbreviation} by ${prediction.margin.toFixed(1)}`
                       : `${game.away_team.abbreviation} by ${Math.abs(prediction.margin).toFixed(1)}`}
@@ -141,14 +169,14 @@ export default function GameDetailPage({
               {prediction.total != null && (
                 <>
                   projected total:{" "}
-                  <span className="font-mono text-zinc-200">
+                  <span className="font-mono text-foreground">
                     {prediction.total.toFixed(0)} pts
                   </span>
                 </>
               )}
             </p>
           )}
-          <p className="text-xs text-zinc-600 max-w-prose">
+          <p className="text-xs text-muted-foreground/80 max-w-prose">
             How to read this: if this matchup were played many times from exactly these
             pre-game conditions, the model expects {favoredName} to win about{" "}
             {Math.round(favoredProb * 100)} of every 100 — built only from information
@@ -157,7 +185,7 @@ export default function GameDetailPage({
           </p>
         </section>
       ) : predQ.isError ? (
-        <p className="text-zinc-500 text-sm">Prediction unavailable.</p>
+        <p className="text-muted-foreground text-sm">Prediction unavailable.</p>
       ) : null}
 
       {/* PredictionExplainer */}
@@ -168,7 +196,7 @@ export default function GameDetailPage({
           fullLoading={wantFull && fullQ.isPending}
         />
       ) : predQ.isPending ? (
-        <div className="h-64 rounded-xl bg-zinc-800/50 animate-pulse" />
+        <div className="h-64 rounded-xl bg-muted/50 animate-pulse" />
       ) : null}
 
       {prediction && <ModelProvenance head="game_win" featuresAsOf="tip-off" />}

@@ -304,6 +304,14 @@ def test_rapm_leaderboard_sort_by_drapm(client: TestClient) -> None:
     assert drapms == sorted(drapms, reverse=True)
 
 
+def test_rapm_leaderboard_direction_asc(client: TestClient) -> None:
+    body = client.get(
+        "/api/v1/rapm", params={"sort": "rapm", "direction": "asc", "min_poss": 0}
+    ).json()
+    rapms = [item["rapm"] for item in body["items"]]
+    assert rapms == sorted(rapms)
+
+
 def test_rapm_leaderboard_bad_sort_is_400(client: TestClient) -> None:
     response = client.get("/api/v1/rapm", params={"sort": "nope"})
     assert response.status_code == 400
@@ -442,9 +450,20 @@ def test_game_boxscore_unknown_game_is_404(client: TestClient) -> None:
 
 def test_stats_leaderboard_sorted(client: TestClient) -> None:
     body = client.get("/api/v1/stats/leaderboards", params={"stat": "pts"}).json()
-    values = [item["value"] for item in body["items"]]
+    values = [item["pts"] for item in body["items"]]
     assert values == sorted(values, reverse=True)
     assert body["items"][0]["games_played"] > 0
+    # Full statline is returned so the table can re-sort locally.
+    for key in ("reb", "ast", "stl", "blk", "fg3m"):
+        assert key in body["items"][0]
+
+
+def test_stats_leaderboard_direction_asc(client: TestClient) -> None:
+    body = client.get(
+        "/api/v1/stats/leaderboards", params={"stat": "pts", "direction": "asc"}
+    ).json()
+    values = [item["pts"] for item in body["items"]]
+    assert values == sorted(values)
 
 
 def test_stats_leaderboard_bad_stat_is_400(client: TestClient) -> None:

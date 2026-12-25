@@ -22,6 +22,7 @@ export {
   playerRapmQueryKey,
   type RapmParams,
   type RapmSort,
+  type RapmDirection,
 } from "./use-rapm";
 export {
   usePlayers,
@@ -53,5 +54,6 @@ export {
   statsLeaderboardQueryKey,
   type LeaderboardStat,
   type LeaderboardParams,
+  type SortDirection,
 } from "./use-stats";
 export { useChampions, championsQueryKey } from "./use-models";

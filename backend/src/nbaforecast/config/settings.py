@@ -24,6 +24,9 @@ class Settings(BaseSettings):
     # ── Postgres ──────────────────────────────────────────────────────────
     # Full async SQLAlchemy URL, e.g. postgresql+asyncpg://user:pass@host/db
     postgres_url: str
+    # The ask page's own read-only login (scripts/create_ask_role.py creates it from this URL).
+    # Without it the ask endpoint answers 503; it never falls back to postgres_url.
+    ask_postgres_url: str | None = None
 
     # ── Redis ─────────────────────────────────────────────────────────────
     redis_url: str = "redis://localhost:6379/0"

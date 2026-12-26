@@ -42,6 +42,7 @@ EXPECTED_TABLES = {
     "features_team_game": ["game_id", "team_id"],
     "features_player_game": ["game_id", "player_id"],
     "features_game_state": ["game_id", "event_num"],
+    "assists": ["game_id", "event_num"],
 }
 
 

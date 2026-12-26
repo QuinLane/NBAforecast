@@ -106,6 +106,14 @@ _BUSINESS_COLUMNS: dict[str, set[str]] = {
         "player3_id",
         "team_id",
     },
+    "assists": {
+        "game_id",
+        "event_num",
+        "team_id",
+        "passer_id",
+        "scorer_id",
+        "points",
+    },
     "shots": {
         "shot_id",
         "game_id",
@@ -269,6 +277,7 @@ _BUSINESS_COLUMNS: dict[str, set[str]] = {
 _MUTABLE = {"teams", "players", "games", "team_game_stats", "player_game_stats"}
 _CREATED_ONLY = {
     "play_by_play",
+    "assists",
     "shots",
     "possessions",
     "player_rapm",
@@ -286,6 +295,7 @@ _EXPECTED_PK: dict[str, tuple[str, ...]] = {
     "team_game_stats": ("game_id", "team_id"),
     "player_game_stats": ("game_id", "player_id"),
     "play_by_play": ("game_id", "event_num"),
+    "assists": ("game_id", "event_num"),
     "shots": ("shot_id",),
     "possessions": ("possession_id",),
     "player_rapm": ("player_id", "as_of_date", "window"),
@@ -308,6 +318,7 @@ _EXPECTED_INDEX_COLS: dict[str, set[frozenset[str]]] = {
     "team_game_stats": {frozenset({"team_id"})},
     "player_game_stats": {frozenset({"player_id"}), frozenset({"team_id"})},
     "play_by_play": {frozenset({"game_id", "period"})},
+    "assists": {frozenset({"passer_id"}), frozenset({"scorer_id"})},
     "shots": {frozenset({"game_id"}), frozenset({"player_id"}), frozenset({"shot_zone"})},
     "possessions": {frozenset({"game_id"})},
     "player_rapm": {frozenset({"player_id"}), frozenset({"as_of_date"})},
@@ -372,6 +383,12 @@ def test_foreign_keys() -> None:
     assert ("team_id", "teams") in fk_targets("team_game_stats")
     assert ("player_id", "players") in fk_targets("player_game_stats")
     assert ("player_id", "players") in fk_targets("shots")
+    assert fk_targets("assists") == {
+        ("game_id", "games"),
+        ("team_id", "teams"),
+        ("passer_id", "players"),
+        ("scorer_id", "players"),
+    }
     assert fk_targets("possessions") == {("game_id", "games")}
     assert fk_targets("player_rapm") == {("player_id", "players")}
     assert fk_targets("features_team_game") == {("game_id", "games"), ("team_id", "teams")}

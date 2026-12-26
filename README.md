@@ -24,6 +24,7 @@ model's reasoning, not gospel.
 | Live win probability | In-game win % streamed to the browser as a game plays (replays of finished games for now, not live ones) |
 | RAPM | Each player's independent on-court value (offense and defense), via regression on lineup data |
 | Stats hub | Player and team pages, shot charts, leaderboards |
+| Ask | Type a question about the 2025-26 season and get an answer from the database, with the query shown (sample questions only for now) |
 | Explanations | Every prediction shows its top drivers as a breakdown |
 
 The app ingests the full NBA play-by-play era (1996-97 to present) and trains its models on a

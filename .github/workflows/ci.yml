@@ -66,6 +66,14 @@ jobs:
       - name: mypy
         run: uv run mypy src
 
+      - name: Migrate and create the ask login
+        run: |
+          uv run alembic upgrade head
+          uv run python ../scripts/create_ask_role.py
+        env:
+          NBAF_POSTGRES_URL: postgresql+asyncpg://postgres:test@localhost:5432/nbaforecast_test
+          NBAF_ASK_POSTGRES_URL: postgresql+asyncpg://nbaforecast_ask:test@localhost:5432/nbaforecast_test
+
       - name: pytest
         # Exit code 5 = "no tests collected" (e.g. a milestone before its tests land); not a failure.
         run: |
@@ -76,6 +84,7 @@ jobs:
           exit "$code"
         env:
           NBAF_POSTGRES_URL: postgresql+asyncpg://postgres:test@localhost:5432/nbaforecast_test
+          NBAF_ASK_POSTGRES_URL: postgresql+asyncpg://nbaforecast_ask:test@localhost:5432/nbaforecast_test
           NBAF_REDIS_URL: redis://localhost:6379/0
           NBAF_ENV: test
 

@@ -150,6 +150,26 @@ class PlayByPlay(CreatedAtMixin, Base):
     team_id: Mapped[int | None] = mapped_column(BigInteger)
 
 
+class Assist(CreatedAtMixin, Base):
+    """One row per assisted basket — PK (game_id, event_num), the same play as ``play_by_play``.
+
+    Derived from play descriptions by ``nbaforecast.ingestion.assists``.
+    """
+
+    __tablename__ = "assists"
+
+    game_id: Mapped[str] = mapped_column(String(20), ForeignKey("games.game_id"), primary_key=True)
+    event_num: Mapped[int] = mapped_column(Integer, primary_key=True)
+    team_id: Mapped[int] = mapped_column(BigInteger, ForeignKey("teams.team_id"), nullable=False)
+    passer_id: Mapped[int] = mapped_column(
+        BigInteger, ForeignKey("players.player_id"), nullable=False, index=True
+    )
+    scorer_id: Mapped[int] = mapped_column(
+        BigInteger, ForeignKey("players.player_id"), nullable=False, index=True
+    )
+    points: Mapped[int] = mapped_column(Integer, nullable=False)
+
+
 class Shot(CreatedAtMixin, Base):
     """One row per field-goal attempt — surrogate PK + UNIQUE(game_id, event_num)."""
 

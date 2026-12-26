@@ -1,0 +1,140 @@
+[
+  {
+    "question": "Who averaged the most points?",
+    "response": {
+      "kind": "query",
+      "sql": "SELECT p.full_name AS player,\n       ROUND(AVG(s.pts), 1) AS points_per_game,\n       COUNT(*) AS games\nFROM player_game_stats AS s\nJOIN games AS g ON g.game_id = s.game_id\nJOIN players AS p ON p.player_id = s.player_id\nWHERE g.season = '2025-26' AND g.season_type = 'Regular Season'\nGROUP BY p.player_id, p.full_name\nHAVING COUNT(*) >= 50\nORDER BY AVG(s.pts) DESC, p.full_name\nLIMIT 10",
+      "answer_template": "{player} averaged the most points per game: {points_per_game} in {games} games",
+      "season_type": "Regular Season",
+      "min_games": 50,
+      "ranked_by": "points_per_game"
+    }
+  },
+  {
+    "question": "Who averaged the most rebounds?",
+    "response": {
+      "kind": "query",
+      "sql": "SELECT p.full_name AS player,\n       ROUND(AVG(s.reb), 1) AS rebounds_per_game,\n       COUNT(*) AS games\nFROM player_game_stats AS s\nJOIN games AS g ON g.game_id = s.game_id\nJOIN players AS p ON p.player_id = s.player_id\nWHERE g.season = '2025-26' AND g.season_type = 'Regular Season'\nGROUP BY p.player_id, p.full_name\nHAVING COUNT(*) >= 50\nORDER BY AVG(s.reb) DESC, p.full_name\nLIMIT 10",
+      "answer_template": "{player} averaged the most rebounds per game: {rebounds_per_game} in {games} games",
+      "season_type": "Regular Season",
+      "min_games": 50,
+      "ranked_by": "rebounds_per_game"
+    }
+  },
+  {
+    "question": "Who averaged the most assists?",
+    "response": {
+      "kind": "query",
+      "sql": "SELECT p.full_name AS player,\n       ROUND(AVG(s.ast), 1) AS assists_per_game,\n       COUNT(*) AS games\nFROM player_game_stats AS s\nJOIN games AS g ON g.game_id = s.game_id\nJOIN players AS p ON p.player_id = s.player_id\nWHERE g.season = '2025-26' AND g.season_type = 'Regular Season'\nGROUP BY p.player_id, p.full_name\nHAVING COUNT(*) >= 50\nORDER BY AVG(s.ast) DESC, p.full_name\nLIMIT 10",
+      "answer_template": "{player} averaged the most assists per game: {assists_per_game} in {games} games",
+      "season_type": "Regular Season",
+      "min_games": 50,
+      "ranked_by": "assists_per_game"
+    }
+  },
+  {
+    "question": "Who had the most rebounds in a game?",
+    "response": {
+      "kind": "query",
+      "sql": "SELECT p.full_name AS player,\n       s.reb AS rebounds,\n       o.full_name AS opponent,\n       g.game_date AS date\nFROM player_game_stats AS s\nJOIN games AS g ON g.game_id = s.game_id\nJOIN players AS p ON p.player_id = s.player_id\nJOIN teams AS o ON o.team_id = s.opponent_team_id\nWHERE g.season = '2025-26' AND g.season_type = 'Regular Season'\nORDER BY s.reb DESC, g.game_date\nLIMIT 10",
+      "answer_template": "{player} had the most rebounds in a game: {rebounds} against the {opponent} on {date}",
+      "season_type": "Regular Season",
+      "ranked_by": "rebounds"
+    }
+  },
+  {
+    "question": "Which team had the worst record?",
+    "response": {
+      "kind": "query",
+      "sql": "SELECT t.full_name AS team,\n       COUNT(*) FILTER (WHERE s.pts > o.pts) AS wins,\n       COUNT(*) FILTER (WHERE s.pts < o.pts) AS losses,\n       ROUND(AVG((s.pts > o.pts)::int), 3) AS win_rate\nFROM team_game_stats AS s\nJOIN team_game_stats AS o ON o.game_id = s.game_id AND o.team_id = s.opponent_team_id\nJOIN games AS g ON g.game_id = s.game_id\nJOIN teams AS t ON t.team_id = s.team_id\nWHERE g.season = '2025-26' AND g.season_type = 'Regular Season'\nGROUP BY t.team_id, t.full_name\nORDER BY AVG((s.pts > o.pts)::int), t.full_name\nLIMIT 10",
+      "answer_template": "The {team} had the worst record: {wins} wins and {losses} losses",
+      "season_type": "Regular Season",
+      "ranked_by": "win_rate"
+    }
+  },
+  {
+    "question": "Who made the most corner threes?",
+    "response": {
+      "kind": "query",
+      "sql": "SELECT p.full_name AS player,\n       COUNT(*) FILTER (WHERE s.made) AS corner_threes,\n       COUNT(*) AS attempts\nFROM shots AS s\nJOIN games AS g ON g.game_id = s.game_id\nJOIN players AS p ON p.player_id = s.player_id\nWHERE g.season = '2025-26' AND g.season_type = 'Regular Season'\n  AND s.shot_zone IN ('Left Corner 3', 'Right Corner 3')\nGROUP BY p.player_id, p.full_name\nORDER BY corner_threes DESC, p.full_name\nLIMIT 10",
+      "answer_template": "{player} made the most corner threes: {corner_threes} from {attempts} attempts",
+      "season_type": "Regular Season",
+      "ranked_by": "corner_threes"
+    }
+  },
+  {
+    "question": "How did Anthony Edwards do against the Nuggets?",
+    "response": {
+      "kind": "query",
+      "sql": "SELECT COUNT(*) AS games,\n       ROUND(AVG(s.pts), 1) AS points_per_game,\n       ROUND(AVG(s.reb), 1) AS rebounds_per_game,\n       ROUND(AVG(s.ast), 1) AS assists_per_game\nFROM player_game_stats AS s\nJOIN games AS g ON g.game_id = s.game_id\nJOIN players AS p ON p.player_id = s.player_id\nJOIN teams AS o ON o.team_id = s.opponent_team_id\nWHERE g.season = '2025-26' AND g.season_type = 'Regular Season'\n  AND p.full_name = 'Anthony Edwards' AND o.full_name = 'Denver Nuggets'\n  AND s.min > 0",
+      "answer_template": "Anthony Edwards averaged {points_per_game} points, {rebounds_per_game} rebounds and {assists_per_game} assists against the Denver Nuggets in {games} games",
+      "season_type": "Regular Season"
+    }
+  },
+  {
+    "question": "Which team won the most road games?",
+    "response": {
+      "kind": "query",
+      "sql": "SELECT t.full_name AS team,\n       COUNT(*) FILTER (WHERE s.pts > o.pts) AS wins,\n       COUNT(*) FILTER (WHERE s.pts < o.pts) AS losses\nFROM team_game_stats AS s\nJOIN team_game_stats AS o ON o.game_id = s.game_id AND o.team_id = s.opponent_team_id\nJOIN games AS g ON g.game_id = s.game_id\nJOIN teams AS t ON t.team_id = s.team_id\nWHERE g.season = '2025-26' AND g.season_type = 'Regular Season'\n  AND NOT s.is_home\nGROUP BY t.team_id, t.full_name\nORDER BY wins DESC, t.full_name\nLIMIT 10",
+      "answer_template": "The {team} won the most road games: {wins} wins and {losses} losses",
+      "season_type": "Regular Season",
+      "ranked_by": "wins"
+    }
+  },
+  {
+    "question": "Who made the most clutch free throws?",
+    "response": {
+      "kind": "query",
+      "sql": "WITH plays AS (\n  SELECT b.player1_id, b.action_type, b.description, b.period, b.seconds_remaining_period,\n         MAX(b.home_score) FILTER (WHERE b.action_type IN ('Made Shot', 'Free Throw')) OVER earlier AS home_before,\n         MAX(b.away_score) FILTER (WHERE b.action_type IN ('Made Shot', 'Free Throw')) OVER earlier AS away_before\n  FROM play_by_play AS b\n  JOIN games AS g ON g.game_id = b.game_id\n  WHERE g.season = '2025-26' AND g.season_type = 'Regular Season'\n    AND b.period >= 4\n  WINDOW earlier AS (\n    PARTITION BY b.game_id ORDER BY b.event_num\n    ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING\n  )\n)\nSELECT p.full_name AS player, COUNT(*) AS clutch_free_throws\nFROM plays AS c\nJOIN players AS p ON p.player_id = c.player1_id\nWHERE c.action_type = 'Free Throw' AND c.description NOT LIKE 'MISS%'\n  AND c.period >= 4 AND c.seconds_remaining_period <= 300\n  AND ABS(c.home_before - c.away_before) <= 5\nGROUP BY p.player_id, p.full_name\nORDER BY clutch_free_throws DESC, p.full_name\nLIMIT 10",
+      "answer_template": "{player} made the most clutch free throws: {clutch_free_throws}. Clutch means the last five minutes of the fourth quarter or overtime, with the score within five points before the play",
+      "season_type": "Regular Season",
+      "ranked_by": "clutch_free_throws"
+    }
+  },
+  {
+    "question": "Who did Cade Cunningham assist the most?",
+    "response": {
+      "kind": "query",
+      "sql": "SELECT scorer.full_name AS teammate, COUNT(*) AS assists\nFROM assists AS a\nJOIN games AS g ON g.game_id = a.game_id\nJOIN players AS passer ON passer.player_id = a.passer_id\nJOIN players AS scorer ON scorer.player_id = a.scorer_id\nWHERE g.season = '2025-26' AND g.season_type = 'Regular Season'\n  AND passer.full_name = 'Cade Cunningham'\nGROUP BY scorer.player_id, scorer.full_name\nORDER BY assists DESC, scorer.full_name\nLIMIT 10",
+      "answer_template": "Cade Cunningham assisted {teammate} the most: {assists} times",
+      "season_type": "Regular Season",
+      "ranked_by": "assists"
+    }
+  },
+  {
+    "question": "Who has the highest salary?",
+    "response": {
+      "kind": "refusal",
+      "reason": "Salaries aren't in the data. It covers games, box scores, shots and plays from the 2025-26 season."
+    }
+  },
+  {
+    "question": "How many points per game did Bridges average?",
+    "response": {
+      "kind": "clarification",
+      "question": "Which Bridges do you mean?",
+      "options": [
+        "How many points per game did Mikal Bridges average?",
+        "How many points per game did Miles Bridges average?"
+      ]
+    }
+  },
+  {
+    "question": "How many points per game did Mikal Bridges average?",
+    "response": {
+      "kind": "query",
+      "sql": "SELECT ROUND(AVG(s.pts), 1) AS points_per_game, COUNT(*) AS games\nFROM player_game_stats AS s\nJOIN games AS g ON g.game_id = s.game_id\nJOIN players AS p ON p.player_id = s.player_id\nWHERE g.season = '2025-26' AND g.season_type = 'Regular Season'\n  AND p.full_name = 'Mikal Bridges' AND s.min > 0",
+      "answer_template": "Mikal Bridges averaged {points_per_game} points per game in {games} games",
+      "season_type": "Regular Season"
+    }
+  },
+  {
+    "question": "How many points per game did Miles Bridges average?",
+    "response": {
+      "kind": "query",
+      "sql": "SELECT ROUND(AVG(s.pts), 1) AS points_per_game, COUNT(*) AS games\nFROM player_game_stats AS s\nJOIN games AS g ON g.game_id = s.game_id\nJOIN players AS p ON p.player_id = s.player_id\nWHERE g.season = '2025-26' AND g.season_type = 'Regular Season'\n  AND p.full_name = 'Miles Bridges' AND s.min > 0",
+      "answer_template": "Miles Bridges averaged {points_per_game} points per game in {games} games",
+      "season_type": "Regular Season"
+    }
+  }
+]

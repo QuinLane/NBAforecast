@@ -173,6 +173,8 @@ services:
         condition: service_healthy
     environment:
       <<: *backend-env
+      # Read-only login for the ask page; scripts/create_ask_role.py creates it.
+      NBAF_ASK_POSTGRES_URL: postgresql+asyncpg://nbaforecast_ask:nbaforecast_ask@postgres:5432/nbaforecast
       NBAF_API_HOST: "0.0.0.0"
       NBAF_API_PORT: "8000"
     ports:

@@ -62,3 +62,4 @@ export {
   type LiveGameState,
   type LiveConnection,
 } from "./use-live";
+export { AskUnavailableError, useAsk } from "./use-ask";

@@ -14,6 +14,7 @@ from nbaforecast.storage.models.serving import (
     Prediction,
 )
 from nbaforecast.storage.models.silver import (
+    Assist,
     Game,
     PlayByPlay,
     PlayerGameStats,
@@ -23,6 +24,7 @@ from nbaforecast.storage.models.silver import (
 )
 
 __all__ = [
+    "Assist",
     "Base",
     "FeatureGameState",
     "FeaturePlayerGame",

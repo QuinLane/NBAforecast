@@ -11,6 +11,7 @@ const NAV = [
   { href: "/players", label: "Players" },
   { href: "/teams", label: "Teams" },
   { href: "/leaderboards", label: "Leaders" },
+  { href: "/ask", label: "Ask" },
 ];
 
 /** Global app shell header (frontend-design.md §5) — wordmark + primary nav, active-route aware. */

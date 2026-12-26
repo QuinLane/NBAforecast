@@ -13,6 +13,7 @@ from prefect import flow, task
 
 from nbaforecast.config.settings import get_settings
 from nbaforecast.features.flows import refresh_team_game_features
+from nbaforecast.ingestion.assists import fill_assists
 from nbaforecast.ingestion.checkpoint import (
     list_complete_games,
     required_entities,
@@ -121,25 +122,43 @@ async def _run_games(metas: list[GameMeta], *, label: str = "") -> list[GameMeta
     return [m for m in pending if m.game_id not in set(failed)]
 
 
+async def _refresh_assists() -> None:
+    """Rebuild ``assists`` from every stored play, so it covers the games just loaded."""
+    async with get_sessionmaker()() as session:
+        result = await fill_assists(session)
+    _progress_logger().info(
+        "assists: %d stored, %d unresolved, %d player-games differ from the box score",
+        len(result.rows),
+        len(result.unresolved),
+        len(result.mismatches),
+    )
+
+
 @flow(name="backfill-season")
 async def backfill_season(season: str, season_type: str = "Regular Season") -> int:
-    """Backfill an entire season (schedule + every game), resumable via the checkpoint."""
+    """Backfill an entire season (schedule + every game), resumable via the checkpoint.
+
+    Ends by rebuilding ``assists``, so an era backfill keeps it current season by season.
+    """
     store = ObjectStore()
     store.ensure_bucket()
     async with get_sessionmaker()() as session:
         await seed_reference_tables(session)
         metas = await ingest_schedule(session, store, season, season_type)
         await session.commit()
-    return len(await _run_games(metas, label=f"{season} {season_type}"))
+    processed = await _run_games(metas, label=f"{season} {season_type}")
+    await _refresh_assists()
+    return len(processed)
 
 
 @flow(name="ingest-daily")
 async def ingest_daily(day: str | None = None) -> int:
     """Ingest finished games for one date (defaults to today); run nightly by the deployment.
 
-    After landing the games, triggers an incremental refresh of ``features_team_game`` for just
-    the games processed (feature-engineering.md Prompt 5) — rolling/season-to-date features stay
-    correct because the refresh recomputes from full history, it just narrows what gets written.
+    After landing the games, rebuilds ``assists`` and triggers an incremental refresh of
+    ``features_team_game`` for just the games processed (feature-engineering.md Prompt 5) —
+    rolling/season-to-date features stay correct because the refresh recomputes from full
+    history, it just narrows what gets written.
     """
     target = date.fromisoformat(day) if day else date.today()
     season = season_for_date(target)
@@ -151,6 +170,7 @@ async def ingest_daily(day: str | None = None) -> int:
         metas = await ingest_schedule(session, store, season, date_from=stamp, date_to=stamp)
         await session.commit()
     processed = await _run_games(metas)
+    await _refresh_assists()
     await refresh_team_game_features([m.game_id for m in processed])
     return len(processed)
 

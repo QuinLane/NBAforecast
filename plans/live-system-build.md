@@ -256,8 +256,8 @@ docker compose up -d
 docker compose run --rm poller nbaforecast-poller --replay 0022500001 --interval 0.5
 ```
 
-Then open `http://localhost:3000/live`. This exact command has not been run yet (Docker was off
-while this was built); the same code was run without Docker.
+Then open `http://localhost:3000/live`. This exact replay command was run on 2026-12-24 and
+finished on OKC 125, HOU 124.
 
 ## 10. What to measure, and how
 

@@ -105,12 +105,27 @@
 | team_id | BIGINT NULL | primary player's team |
 | created_at | TIMESTAMPTZ | |
 
+### `assists` — PK (game_id, event_num)
+One row per assisted basket. Plays name the passer only in their text, so
+`nbaforecast.ingestion.assists` matches that name to a teammate in the box score. Rebuilt from
+`play_by_play` after each ingestion (migration 0004).
+
+| Column | Type | Notes |
+|--------|------|-------|
+| game_id | VARCHAR(20) FK→games | |
+| event_num | INT | the made shot in `play_by_play` |
+| team_id | BIGINT FK→teams | |
+| passer_id | BIGINT FK→players | **indexed** |
+| scorer_id | BIGINT FK→players | **indexed** |
+| points | INT | 2 or 3 |
+| created_at | TIMESTAMPTZ | |
+
 ### `shots` — surrogate PK + UNIQUE(game_id, event_num)
 | Column | Type | Notes |
 |--------|------|-------|
 | shot_id | BIGSERIAL PK | |
 | game_id | VARCHAR(20) FK→games | **indexed** |
-| event_num | INT | links to pbp |
+| event_num | INT | **not** the numbering in play_by_play and assists, so never join on it |
 | player_id | BIGINT FK→players | **indexed** |
 | team_id | BIGINT | |
 | period | INT | |
@@ -226,10 +241,10 @@ Lets backfill resume after a crash ([data-pipeline.md §5](data-pipeline.md)).
 ```
 teams 1───* games (home_team_id, away_team_id)
 teams 1───* team_game_stats / player_game_stats / shots / possessions
-players 1──* player_game_stats / shots / player_rapm
-games 1────* team_game_stats, player_game_stats, play_by_play, shots, possessions,
+players 1──* player_game_stats / assists (passer_id, scorer_id) / shots / player_rapm
+games 1────* team_game_stats, player_game_stats, play_by_play, assists, shots, possessions,
               features_*, predictions, live_win_prob_timeline
-play_by_play 1──1 shots / features_game_state (via game_id, event_num)
+play_by_play 1──1 assists / features_game_state (via game_id, event_num)
 possessions ──► (RAPM stint matrix) ──► player_rapm ──► features_*  (team_orapm/drapm, player_rapm)
 ```
 

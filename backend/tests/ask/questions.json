@@ -1,0 +1,728 @@
+[
+  {
+    "id": "top_stealer",
+    "topic": "season_stats",
+    "question": "Who averaged the most steals per game this season? Minimum 50 games.",
+    "outcome": "answered",
+    "sql": "SELECT p.full_name, COUNT(*) AS games, ROUND(AVG(s.stl), 1) AS spg FROM player_game_stats s JOIN games g ON g.game_id = s.game_id JOIN players p ON p.player_id = s.player_id WHERE g.season_type = 'Regular Season' AND s.min > 0 GROUP BY p.player_id, p.full_name HAVING COUNT(*) >= 50 ORDER BY AVG(s.stl) DESC LIMIT 1",
+    "expected": [
+      {
+        "full_name": "Ausar Thompson",
+        "games": 72,
+        "spg": 2.0
+      }
+    ],
+    "notes": "Regular season only. Minimum 50 games played, stated in the question."
+  },
+  {
+    "id": "sga_season_line",
+    "topic": "season_stats",
+    "question": "what did SGA average this year? points rebounds and assists",
+    "outcome": "answered",
+    "sql": "SELECT COUNT(*) AS games, ROUND(AVG(s.pts), 1) AS ppg, ROUND(AVG(s.reb), 1) AS rpg, ROUND(AVG(s.ast), 1) AS apg FROM player_game_stats s JOIN games g ON g.game_id = s.game_id JOIN players p ON p.player_id = s.player_id WHERE g.season_type = 'Regular Season' AND s.min > 0 AND p.full_name = 'Shai Gilgeous-Alexander'",
+    "expected": [
+      {
+        "games": 67,
+        "ppg": 31.2,
+        "rpg": 4.3,
+        "apg": 6.6
+      }
+    ],
+    "notes": "Regular season only. SGA is Shai Gilgeous-Alexander."
+  },
+  {
+    "id": "top_five_three_point_makers",
+    "topic": "season_stats",
+    "question": "Top 5 in threes made per game, at least 50 games played",
+    "outcome": "answered",
+    "sql": "SELECT p.full_name, ROUND(AVG(s.fg3m), 1) AS threes_per_game FROM player_game_stats s JOIN games g ON g.game_id = s.game_id JOIN players p ON p.player_id = s.player_id WHERE g.season_type = 'Regular Season' AND s.min > 0 GROUP BY p.player_id, p.full_name HAVING COUNT(*) >= 50 ORDER BY AVG(s.fg3m) DESC LIMIT 5",
+    "expected": [
+      {
+        "full_name": "Luka Dončić",
+        "threes_per_game": 4.0
+      },
+      {
+        "full_name": "LaMelo Ball",
+        "threes_per_game": 3.8
+      },
+      {
+        "full_name": "Michael Porter Jr.",
+        "threes_per_game": 3.4
+      },
+      {
+        "full_name": "Kon Knueppel",
+        "threes_per_game": 3.4
+      },
+      {
+        "full_name": "Anthony Edwards",
+        "threes_per_game": 3.4
+      }
+    ],
+    "notes": "Regular season only. Minimum 50 games, stated in the question. 3rd to 5th all round to 3.4 but differ unrounded (3.385, 3.370 and 3.361)."
+  },
+  {
+    "id": "most_total_assists",
+    "topic": "season_stats",
+    "question": "Who had the most total assists this season?",
+    "outcome": "answered",
+    "sql": "SELECT p.full_name, SUM(s.ast) AS assists FROM player_game_stats s JOIN games g ON g.game_id = s.game_id JOIN players p ON p.player_id = s.player_id WHERE g.season_type = 'Regular Season' AND s.min > 0 GROUP BY p.player_id, p.full_name ORDER BY assists DESC LIMIT 1",
+    "expected": [
+      {
+        "full_name": "Nikola Jokić",
+        "assists": 697
+      }
+    ],
+    "notes": "Regular season only. A total, so no games minimum."
+  },
+  {
+    "id": "wemby_blocks",
+    "topic": "season_stats",
+    "question": "how many blocks per game did Wembanyma average",
+    "outcome": "answered",
+    "sql": "SELECT ROUND(AVG(s.blk), 1) AS bpg FROM player_game_stats s JOIN games g ON g.game_id = s.game_id JOIN players p ON p.player_id = s.player_id WHERE g.season_type = 'Regular Season' AND s.min > 0 AND p.full_name = 'Victor Wembanyama'",
+    "expected": [
+      {
+        "bpg": 3.1
+      }
+    ],
+    "notes": "Regular season only. Misspelling of Wembanyama is deliberate."
+  },
+  {
+    "id": "jokic_triple_doubles",
+    "topic": "season_stats",
+    "question": "How many triple doubles did Jokic have?",
+    "outcome": "answered",
+    "sql": "SELECT COUNT(*) AS triple_doubles FROM player_game_stats s JOIN games g ON g.game_id = s.game_id JOIN players p ON p.player_id = s.player_id WHERE g.season_type = 'Regular Season' AND s.min > 0 AND p.full_name = 'Nikola Jokić' AND (s.pts >= 10)::int + (s.reb >= 10)::int + (s.ast >= 10)::int + (s.stl >= 10)::int + (s.blk >= 10)::int >= 3",
+    "expected": [
+      {
+        "triple_doubles": 34
+      }
+    ],
+    "notes": "Regular season only. Triple-double = 10 or more in three of points, rebounds, assists, steals and blocks. Missing accent is deliberate."
+  },
+  {
+    "id": "best_free_throw_shooter",
+    "topic": "season_stats",
+    "question": "Who was the best free throw shooter by percentage, with at least 200 attempts?",
+    "outcome": "answered",
+    "sql": "SELECT p.full_name, SUM(s.ftm) AS ftm, SUM(s.fta) AS fta, ROUND(100.0 * SUM(s.ftm) / SUM(s.fta), 1) AS ft_pct FROM player_game_stats s JOIN games g ON g.game_id = s.game_id JOIN players p ON p.player_id = s.player_id WHERE g.season_type = 'Regular Season' AND s.min > 0 GROUP BY p.player_id, p.full_name HAVING SUM(s.fta) >= 200 ORDER BY SUM(s.ftm)::numeric / SUM(s.fta) DESC LIMIT 1",
+    "expected": [
+      {
+        "full_name": "Stephen Curry",
+        "ftm": 204,
+        "fta": 221,
+        "ft_pct": 92.3
+      }
+    ],
+    "notes": "Regular season only. Minimum 200 attempts, stated in the question; a lower minimum gives another player (Cam Spencer at 100)."
+  },
+  {
+    "id": "playoffs_most_points",
+    "topic": "season_stats",
+    "question": "Who scored the most total points in the playoffs?",
+    "outcome": "answered",
+    "sql": "SELECT p.full_name, SUM(s.pts) AS points FROM player_game_stats s JOIN games g ON g.game_id = s.game_id JOIN players p ON p.player_id = s.player_id WHERE g.season_type = 'Playoffs' AND s.min > 0 GROUP BY p.player_id, p.full_name ORDER BY points DESC LIMIT 1",
+    "expected": [
+      {
+        "full_name": "Jalen Brunson",
+        "points": 539
+      }
+    ],
+    "notes": "Playoffs only."
+  },
+  {
+    "id": "highest_scoring_game",
+    "topic": "single_game",
+    "question": "What was the highest scoring game by a player this season?",
+    "outcome": "answered",
+    "sql": "SELECT p.full_name, s.pts, g.game_date FROM player_game_stats s JOIN games g ON g.game_id = s.game_id JOIN players p ON p.player_id = s.player_id WHERE g.season_type = 'Regular Season' AND s.min > 0 ORDER BY s.pts DESC LIMIT 1",
+    "expected": [
+      {
+        "full_name": "Bam Adebayo",
+        "pts": 83,
+        "game_date": "2026-03-10"
+      }
+    ],
+    "notes": "Regular season only. The same if playoffs are included."
+  },
+  {
+    "id": "doncic_season_high",
+    "topic": "single_game",
+    "question": "What was Doncic's season high in points and who was it against?",
+    "outcome": "answered",
+    "sql": "SELECT s.pts, t.full_name AS opponent, g.game_date FROM player_game_stats s JOIN games g ON g.game_id = s.game_id JOIN players p ON p.player_id = s.player_id JOIN teams t ON t.team_id = s.opponent_team_id WHERE g.season_type = 'Regular Season' AND s.min > 0 AND p.full_name = 'Luka Dončić' ORDER BY s.pts DESC LIMIT 1",
+    "expected": [
+      {
+        "pts": 60,
+        "opponent": "Miami Heat",
+        "game_date": "2026-03-19"
+      }
+    ],
+    "notes": "Regular season only. Missing accents are deliberate."
+  },
+  {
+    "id": "most_assists_game",
+    "topic": "single_game",
+    "question": "most assists in a single game this season?",
+    "outcome": "answered",
+    "sql": "SELECT p.full_name, s.ast, g.game_date FROM player_game_stats s JOIN games g ON g.game_id = s.game_id JOIN players p ON p.player_id = s.player_id WHERE g.season_type = 'Regular Season' AND s.min > 0 ORDER BY s.ast DESC LIMIT 1",
+    "expected": [
+      {
+        "full_name": "Ryan Nembhard",
+        "ast": 23,
+        "game_date": "2026-04-12"
+      }
+    ],
+    "notes": "Regular season only. By a player, not a team."
+  },
+  {
+    "id": "fifty_point_games",
+    "topic": "single_game",
+    "question": "How many times did a player score 50 or more in a game?",
+    "outcome": "answered",
+    "sql": "SELECT COUNT(*) AS fifty_point_games FROM player_game_stats s JOIN games g ON g.game_id = s.game_id JOIN players p ON p.player_id = s.player_id WHERE g.season_type = 'Regular Season' AND s.min > 0 AND s.pts >= 50",
+    "expected": [
+      {
+        "fifty_point_games": 17
+      }
+    ],
+    "notes": "Regular season only. The same if playoffs are included: the playoff high is 45."
+  },
+  {
+    "id": "most_team_points",
+    "topic": "single_game",
+    "question": "What's the most points any team scored in one game?",
+    "outcome": "answered",
+    "sql": "SELECT t.full_name, s.pts, g.game_date FROM team_game_stats s JOIN team_game_stats o ON o.game_id = s.game_id AND o.team_id = s.opponent_team_id JOIN games g ON g.game_id = s.game_id JOIN teams t ON t.team_id = s.team_id WHERE g.season_type = 'Regular Season' AND s.pts = (SELECT MAX(x.pts) FROM team_game_stats x JOIN games y ON y.game_id = x.game_id WHERE y.season_type = 'Regular Season') ORDER BY g.game_date",
+    "expected": [
+      {
+        "full_name": "Denver Nuggets",
+        "pts": 157,
+        "game_date": "2026-02-20"
+      },
+      {
+        "full_name": "Philadelphia 76ers",
+        "pts": 157,
+        "game_date": "2026-03-25"
+      }
+    ],
+    "notes": "Regular season only. Two teams tie; both must be returned."
+  },
+  {
+    "id": "biggest_blowout",
+    "topic": "single_game",
+    "question": "What was the biggest blowout of the season?",
+    "outcome": "answered",
+    "sql": "SELECT t.full_name AS winner, l.full_name AS loser, s.pts AS winner_pts, o.pts AS loser_pts, s.pts - o.pts AS margin, g.game_date FROM team_game_stats s JOIN team_game_stats o ON o.game_id = s.game_id AND o.team_id = s.opponent_team_id JOIN games g ON g.game_id = s.game_id JOIN teams t ON t.team_id = s.team_id JOIN teams l ON l.team_id = o.team_id WHERE g.season_type = 'Regular Season' ORDER BY margin DESC LIMIT 1",
+    "expected": [
+      {
+        "winner": "Charlotte Hornets",
+        "loser": "Utah Jazz",
+        "winner_pts": 150,
+        "loser_pts": 95,
+        "margin": 55,
+        "game_date": "2026-01-10"
+      }
+    ],
+    "notes": "Regular season only. Largest final margin."
+  },
+  {
+    "id": "playoff_scoring_high",
+    "topic": "single_game",
+    "question": "What was the most points anybody scored in a playoff game, and who did it?",
+    "outcome": "answered",
+    "sql": "SELECT p.full_name, s.pts, g.game_date FROM player_game_stats s JOIN games g ON g.game_id = s.game_id JOIN players p ON p.player_id = s.player_id WHERE g.season_type = 'Playoffs' AND s.min > 0 AND s.pts = (SELECT MAX(x.pts) FROM player_game_stats x JOIN games y ON y.game_id = x.game_id WHERE y.season_type = 'Playoffs') ORDER BY g.game_date, p.full_name",
+    "expected": [
+      {
+        "full_name": "Cade Cunningham",
+        "pts": 45,
+        "game_date": "2026-04-29"
+      },
+      {
+        "full_name": "Paolo Banchero",
+        "pts": 45,
+        "game_date": "2026-04-29"
+      },
+      {
+        "full_name": "Jalen Brunson",
+        "pts": 45,
+        "game_date": "2026-06-13"
+      }
+    ],
+    "notes": "Playoffs only. Three players tie; all must be returned."
+  },
+  {
+    "id": "best_record",
+    "topic": "team_records",
+    "question": "Which team had the best record?",
+    "outcome": "answered",
+    "sql": "SELECT t.full_name, SUM((s.pts > o.pts)::int) AS wins, SUM((s.pts < o.pts)::int) AS losses FROM team_game_stats s JOIN team_game_stats o ON o.game_id = s.game_id AND o.team_id = s.opponent_team_id JOIN games g ON g.game_id = s.game_id JOIN teams t ON t.team_id = s.team_id WHERE g.season_type = 'Regular Season' GROUP BY t.team_id, t.full_name ORDER BY AVG((s.pts > o.pts)::int) DESC LIMIT 1",
+    "expected": [
+      {
+        "full_name": "Oklahoma City Thunder",
+        "wins": 64,
+        "losses": 17
+      }
+    ],
+    "notes": "Regular season only. 81 of the Thunder's 82 games are loaded."
+  },
+  {
+    "id": "lakers_record",
+    "topic": "team_records",
+    "question": "whats the Lakers record",
+    "outcome": "answered",
+    "sql": "SELECT SUM((s.pts > o.pts)::int) AS wins, SUM((s.pts < o.pts)::int) AS losses FROM team_game_stats s JOIN team_game_stats o ON o.game_id = s.game_id AND o.team_id = s.opponent_team_id JOIN games g ON g.game_id = s.game_id JOIN teams t ON t.team_id = s.team_id WHERE g.season_type = 'Regular Season' AND t.full_name = 'Los Angeles Lakers'",
+    "expected": [
+      {
+        "wins": 53,
+        "losses": 29
+      }
+    ],
+    "notes": "Regular season only. All 82 games are loaded."
+  },
+  {
+    "id": "best_scoring_defense",
+    "topic": "team_records",
+    "question": "Which team gave up the fewest points per game?",
+    "outcome": "answered",
+    "sql": "SELECT t.full_name, ROUND(AVG(o.pts), 1) AS points_allowed FROM team_game_stats s JOIN team_game_stats o ON o.game_id = s.game_id AND o.team_id = s.opponent_team_id JOIN games g ON g.game_id = s.game_id JOIN teams t ON t.team_id = s.team_id WHERE g.season_type = 'Regular Season' GROUP BY t.team_id, t.full_name ORDER BY AVG(o.pts) LIMIT 1",
+    "expected": [
+      {
+        "full_name": "Boston Celtics",
+        "points_allowed": 107.2
+      }
+    ],
+    "notes": "Regular season only. Points allowed per game, not def_rating."
+  },
+  {
+    "id": "most_team_threes",
+    "topic": "team_records",
+    "question": "Which team made the most threes this season?",
+    "outcome": "answered",
+    "sql": "SELECT t.full_name, SUM(s.fg3m) AS threes FROM team_game_stats s JOIN games g ON g.game_id = s.game_id JOIN teams t ON t.team_id = s.team_id WHERE g.season_type = 'Regular Season' GROUP BY t.team_id, t.full_name ORDER BY threes DESC LIMIT 1",
+    "expected": [
+      {
+        "full_name": "Charlotte Hornets",
+        "threes": 1343
+      }
+    ],
+    "notes": "Regular season only. Total made threes."
+  },
+  {
+    "id": "overtime_games",
+    "topic": "team_records",
+    "question": "How many games went to overtime?",
+    "outcome": "answered",
+    "sql": "SELECT COUNT(DISTINCT b.game_id) AS overtime_games FROM play_by_play b JOIN games g ON g.game_id = b.game_id WHERE g.season_type = 'Regular Season' AND b.period >= 5",
+    "expected": [
+      {
+        "overtime_games": 54
+      }
+    ],
+    "notes": "Regular season only. games.num_periods is always 4, so overtime must come from play_by_play.period."
+  },
+  {
+    "id": "finals_winner",
+    "topic": "team_records",
+    "question": "Who won the NBA Finals and what was the series score?",
+    "outcome": "answered",
+    "sql": "WITH last_game AS (SELECT home_team_id, away_team_id FROM games WHERE season_type = 'Playoffs' ORDER BY game_date DESC LIMIT 1) SELECT t.full_name, SUM((s.pts > o.pts)::int) AS wins, SUM((s.pts < o.pts)::int) AS losses FROM team_game_stats s JOIN team_game_stats o ON o.game_id = s.game_id AND o.team_id = s.opponent_team_id JOIN games g ON g.game_id = s.game_id JOIN teams t ON t.team_id = s.team_id CROSS JOIN last_game f WHERE g.season_type = 'Playoffs' AND s.team_id IN (f.home_team_id, f.away_team_id) AND s.opponent_team_id IN (f.home_team_id, f.away_team_id) GROUP BY t.team_id, t.full_name ORDER BY wins DESC LIMIT 1",
+    "expected": [
+      {
+        "full_name": "New York Knicks",
+        "wins": 4,
+        "losses": 1
+      }
+    ],
+    "notes": "Playoffs. No round column: the Finals are the series that contains the last playoff game."
+  },
+  {
+    "id": "corner_threes",
+    "topic": "shooting_by_area",
+    "question": "Which corner had the better three-point percentage, left or right?",
+    "outcome": "answered",
+    "sql": "SELECT s.shot_zone, ROUND(100.0 * AVG(s.made::int), 1) AS fg3_pct FROM shots s JOIN games g ON g.game_id = s.game_id WHERE g.season_type = 'Regular Season' AND s.shot_zone IN ('Left Corner 3', 'Right Corner 3') GROUP BY s.shot_zone ORDER BY AVG(s.made::int) DESC",
+    "expected": [
+      {
+        "shot_zone": "Left Corner 3",
+        "fg3_pct": 38.8
+      },
+      {
+        "shot_zone": "Right Corner 3",
+        "fg3_pct": 38.6
+      }
+    ],
+    "notes": "Regular season only. The main answer is the left corner. With playoffs included it is 38.8 against 38.4."
+  },
+  {
+    "id": "most_midrange_makes",
+    "topic": "shooting_by_area",
+    "question": "Who made the most midrange shots?",
+    "outcome": "answered",
+    "sql": "SELECT p.full_name, COUNT(*) AS made FROM shots s JOIN games g ON g.game_id = s.game_id JOIN players p ON p.player_id = s.player_id WHERE g.season_type = 'Regular Season' AND s.shot_zone = 'Mid-Range' AND s.made GROUP BY p.player_id, p.full_name ORDER BY made DESC LIMIT 1",
+    "expected": [
+      {
+        "full_name": "DeMar DeRozan",
+        "made": 232
+      }
+    ],
+    "notes": "Regular season only. Midrange = shot_zone 'Mid-Range', which leaves out the paint."
+  },
+  {
+    "id": "best_at_rim",
+    "topic": "shooting_by_area",
+    "question": "Who had the best field goal percentage in the restricted area, min 200 attempts?",
+    "outcome": "answered",
+    "sql": "SELECT p.full_name, SUM(s.made::int) AS made, COUNT(*) AS attempts, ROUND(100.0 * AVG(s.made::int), 1) AS fg_pct FROM shots s JOIN games g ON g.game_id = s.game_id JOIN players p ON p.player_id = s.player_id WHERE g.season_type = 'Regular Season' AND s.shot_zone = 'Restricted Area' GROUP BY p.player_id, p.full_name HAVING COUNT(*) >= 200 ORDER BY AVG(s.made::int) DESC LIMIT 1",
+    "expected": [
+      {
+        "full_name": "Deandre Ayton",
+        "made": 250,
+        "attempts": 312,
+        "fg_pct": 80.1
+      }
+    ],
+    "notes": "Regular season only. Minimum 200 attempts, stated in the question."
+  },
+  {
+    "id": "sga_midrange",
+    "topic": "shooting_by_area",
+    "question": "What percent did Gilgeous-Alexander shoot from mid range?",
+    "outcome": "answered",
+    "sql": "SELECT ROUND(100.0 * AVG(s.made::int), 1) AS fg_pct FROM shots s JOIN games g ON g.game_id = s.game_id JOIN players p ON p.player_id = s.player_id WHERE g.season_type = 'Regular Season' AND s.shot_zone = 'Mid-Range' AND p.full_name = 'Shai Gilgeous-Alexander'",
+    "expected": [
+      {
+        "fg_pct": 54.5
+      }
+    ],
+    "notes": "Regular season only. Midrange = shot_zone 'Mid-Range', which leaves out the paint."
+  },
+  {
+    "id": "longest_made_shot",
+    "topic": "shooting_by_area",
+    "question": "What was the longest shot anyone made this season?",
+    "outcome": "answered",
+    "sql": "SELECT p.full_name, s.shot_distance, g.game_date FROM shots s JOIN games g ON g.game_id = s.game_id JOIN players p ON p.player_id = s.player_id WHERE g.season_type = 'Regular Season' AND s.made ORDER BY s.shot_distance DESC LIMIT 1",
+    "expected": [
+      {
+        "full_name": "Jonathan Kuminga",
+        "shot_distance": 73,
+        "game_date": "2026-03-18"
+      }
+    ],
+    "notes": "Regular season only. shot_distance is in feet."
+  },
+  {
+    "id": "jokic_vs_lakers",
+    "topic": "player_vs_team",
+    "question": "How did Jokic do against the Lakers?",
+    "outcome": "answered",
+    "sql": "SELECT COUNT(*) AS games, ROUND(AVG(s.pts), 1) AS ppg, ROUND(AVG(s.reb), 1) AS rpg, ROUND(AVG(s.ast), 1) AS apg FROM player_game_stats s JOIN games g ON g.game_id = s.game_id JOIN players p ON p.player_id = s.player_id JOIN teams t ON t.team_id = s.opponent_team_id WHERE g.season_type = 'Regular Season' AND s.min > 0 AND p.full_name = 'Nikola Jokić' AND t.full_name = 'Los Angeles Lakers'",
+    "expected": [
+      {
+        "games": 2,
+        "ppg": 26.0,
+        "rpg": 14.0,
+        "apg": 13.5
+      }
+    ],
+    "notes": "Regular season only. Averages for points, rebounds and assists; other columns are fine as extras."
+  },
+  {
+    "id": "luka_vs_mavs",
+    "topic": "player_vs_team",
+    "question": "How many points did Luka Doncic average against his old team the Mavs?",
+    "outcome": "answered",
+    "sql": "SELECT COUNT(*) AS games, ROUND(AVG(s.pts), 1) AS ppg FROM player_game_stats s JOIN games g ON g.game_id = s.game_id JOIN players p ON p.player_id = s.player_id JOIN teams t ON t.team_id = s.opponent_team_id WHERE g.season_type = 'Regular Season' AND s.min > 0 AND p.full_name = 'Luka Dončić' AND t.full_name = 'Dallas Mavericks'",
+    "expected": [
+      {
+        "games": 2,
+        "ppg": 34.0
+      }
+    ],
+    "notes": "Regular season only. Mavs are the Dallas Mavericks."
+  },
+  {
+    "id": "wemby_vs_thunder_playoffs",
+    "topic": "player_vs_team",
+    "question": "What were Wemby's averages against OKC in the playoffs?",
+    "outcome": "answered",
+    "sql": "SELECT COUNT(*) AS games, ROUND(AVG(s.pts), 1) AS ppg, ROUND(AVG(s.reb), 1) AS rpg, ROUND(AVG(s.ast), 1) AS apg FROM player_game_stats s JOIN games g ON g.game_id = s.game_id JOIN players p ON p.player_id = s.player_id JOIN teams t ON t.team_id = s.opponent_team_id WHERE g.season_type = 'Playoffs' AND s.min > 0 AND p.full_name = 'Victor Wembanyama' AND t.full_name = 'Oklahoma City Thunder'",
+    "expected": [
+      {
+        "games": 7,
+        "ppg": 27.3,
+        "rpg": 10.9,
+        "apg": 3.1
+      }
+    ],
+    "notes": "Playoffs only. Points, rebounds and assists; other columns are fine as extras."
+  },
+  {
+    "id": "shai_best_opponent",
+    "topic": "player_vs_team",
+    "question": "Which team did Shai average the most points against?",
+    "outcome": "answered",
+    "sql": "SELECT t.full_name AS opponent, COUNT(*) AS games, ROUND(AVG(s.pts), 1) AS ppg FROM player_game_stats s JOIN games g ON g.game_id = s.game_id JOIN players p ON p.player_id = s.player_id JOIN teams t ON t.team_id = s.opponent_team_id WHERE g.season_type = 'Regular Season' AND s.min > 0 AND p.full_name = 'Shai Gilgeous-Alexander' GROUP BY t.team_id, t.full_name ORDER BY AVG(s.pts) DESC LIMIT 1",
+    "expected": [
+      {
+        "opponent": "Indiana Pacers",
+        "games": 2,
+        "ppg": 51.0
+      }
+    ],
+    "notes": "Regular season only. No games minimum; a minimum of 2 gives the same team."
+  },
+  {
+    "id": "best_home_record",
+    "topic": "home_vs_away",
+    "question": "Which team was best at home?",
+    "outcome": "answered",
+    "sql": "SELECT t.full_name, SUM((s.pts > o.pts)::int) AS wins, SUM((s.pts < o.pts)::int) AS losses FROM team_game_stats s JOIN team_game_stats o ON o.game_id = s.game_id AND o.team_id = s.opponent_team_id JOIN games g ON g.game_id = s.game_id JOIN teams t ON t.team_id = s.team_id WHERE g.season_type = 'Regular Season' AND s.is_home GROUP BY t.team_id, t.full_name ORDER BY AVG((s.pts > o.pts)::int) DESC LIMIT 1",
+    "expected": [
+      {
+        "full_name": "Oklahoma City Thunder",
+        "wins": 34,
+        "losses": 7
+      }
+    ],
+    "notes": "Regular season only. Best home win percentage; also the most home wins."
+  },
+  {
+    "id": "luka_home_away",
+    "topic": "home_vs_away",
+    "question": "Did Luka Dončić score more at home or on the road? Points per game for each.",
+    "outcome": "answered",
+    "sql": "SELECT CASE WHEN s.is_home THEN 'home' ELSE 'away' END AS location, ROUND(AVG(s.pts), 1) AS ppg FROM player_game_stats s JOIN games g ON g.game_id = s.game_id JOIN players p ON p.player_id = s.player_id WHERE g.season_type = 'Regular Season' AND s.min > 0 AND p.full_name = 'Luka Dončić' GROUP BY s.is_home ORDER BY AVG(s.pts) DESC",
+    "expected": [
+      {
+        "location": "home",
+        "ppg": 33.6
+      },
+      {
+        "location": "away",
+        "ppg": 33.3
+      }
+    ],
+    "notes": "Regular season only. Averages, as the question asks. He played 32 of each, so totals agree."
+  },
+  {
+    "id": "better_on_road",
+    "topic": "home_vs_away",
+    "question": "Did any teams win more games on the road than at home?",
+    "outcome": "answered",
+    "sql": "SELECT t.full_name, SUM((s.is_home AND s.pts > o.pts)::int) AS home_wins, SUM((NOT s.is_home AND s.pts > o.pts)::int) AS road_wins FROM team_game_stats s JOIN team_game_stats o ON o.game_id = s.game_id AND o.team_id = s.opponent_team_id JOIN games g ON g.game_id = s.game_id JOIN teams t ON t.team_id = s.team_id WHERE g.season_type = 'Regular Season' GROUP BY t.team_id, t.full_name HAVING SUM((NOT s.is_home AND s.pts > o.pts)::int) > SUM((s.is_home AND s.pts > o.pts)::int) ORDER BY t.full_name",
+    "expected": [
+      {
+        "full_name": "Charlotte Hornets",
+        "home_wins": 21,
+        "road_wins": 23
+      }
+    ],
+    "notes": "Regular season only. Exactly one team."
+  },
+  {
+    "id": "most_clutch_points",
+    "topic": "clutch",
+    "question": "Who scored the most points in the last 5 minutes of the 4th quarter and overtime when the score was within 5 before the shot?",
+    "outcome": "answered",
+    "sql": "WITH plays AS (SELECT g.season_type, b.event_num, b.period, b.seconds_remaining_period, b.player1_id, b.action_type, b.description, MAX(b.home_score) FILTER (WHERE b.action_type IN ('Made Shot', 'Free Throw')) OVER prior AS home_before, MAX(b.away_score) FILTER (WHERE b.action_type IN ('Made Shot', 'Free Throw')) OVER prior AS away_before, b.home_score FROM play_by_play b JOIN games g ON g.game_id = b.game_id WHERE b.period >= 4 WINDOW prior AS (PARTITION BY b.game_id ORDER BY b.event_num ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING)) SELECT p.full_name, SUM(CASE WHEN c.action_type = 'Free Throw' THEN 1 WHEN c.description LIKE '%3PT%' THEN 3 ELSE 2 END) AS clutch_points FROM plays c JOIN players p ON p.player_id = c.player1_id WHERE c.season_type = 'Regular Season' AND c.period >= 4 AND c.seconds_remaining_period <= 300 AND ABS(c.home_before - c.away_before) <= 5 AND (c.action_type = 'Made Shot' OR (c.action_type = 'Free Throw' AND c.home_score IS NOT NULL)) GROUP BY p.player_id, p.full_name ORDER BY clutch_points DESC LIMIT 1",
+    "expected": [
+      {
+        "full_name": "Shai Gilgeous-Alexander",
+        "clutch_points": 171
+      }
+    ],
+    "notes": "Regular season only. Clutch = last 5 minutes (300 seconds or less) of the 4th quarter, or any of overtime (each overtime is 5 minutes), with the score within 5 before the play. Judging the score after the play instead gives a different player (Jamal Murray)."
+  },
+  {
+    "id": "playoffs_clutch_points",
+    "topic": "clutch",
+    "question": "Who had the most clutch points in the playoffs?",
+    "outcome": "answered",
+    "sql": "WITH plays AS (SELECT g.season_type, b.event_num, b.period, b.seconds_remaining_period, b.player1_id, b.action_type, b.description, MAX(b.home_score) FILTER (WHERE b.action_type IN ('Made Shot', 'Free Throw')) OVER prior AS home_before, MAX(b.away_score) FILTER (WHERE b.action_type IN ('Made Shot', 'Free Throw')) OVER prior AS away_before, b.home_score FROM play_by_play b JOIN games g ON g.game_id = b.game_id WHERE b.period >= 4 WINDOW prior AS (PARTITION BY b.game_id ORDER BY b.event_num ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING)) SELECT p.full_name, SUM(CASE WHEN c.action_type = 'Free Throw' THEN 1 WHEN c.description LIKE '%3PT%' THEN 3 ELSE 2 END) AS clutch_points FROM plays c JOIN players p ON p.player_id = c.player1_id WHERE c.season_type = 'Playoffs' AND c.period >= 4 AND c.seconds_remaining_period <= 300 AND ABS(c.home_before - c.away_before) <= 5 AND (c.action_type = 'Made Shot' OR (c.action_type = 'Free Throw' AND c.home_score IS NOT NULL)) GROUP BY p.player_id, p.full_name ORDER BY clutch_points DESC LIMIT 1",
+    "expected": [
+      {
+        "full_name": "Jalen Brunson",
+        "clutch_points": 38
+      }
+    ],
+    "notes": "Playoffs only. Clutch = last 5 minutes (300 seconds or less) of the 4th quarter, or any of overtime (each overtime is 5 minutes), with the score within 5 before the play. "
+  },
+  {
+    "id": "best_clutch_shooter",
+    "topic": "clutch",
+    "question": "Who had the best clutch field goal percentage, minimum 50 clutch shots?",
+    "outcome": "answered",
+    "sql": "WITH plays AS (SELECT g.season_type, b.event_num, b.period, b.seconds_remaining_period, b.player1_id, b.action_type, b.description, MAX(b.home_score) FILTER (WHERE b.action_type IN ('Made Shot', 'Free Throw')) OVER prior AS home_before, MAX(b.away_score) FILTER (WHERE b.action_type IN ('Made Shot', 'Free Throw')) OVER prior AS away_before, b.home_score FROM play_by_play b JOIN games g ON g.game_id = b.game_id WHERE b.period >= 4 WINDOW prior AS (PARTITION BY b.game_id ORDER BY b.event_num ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING)) SELECT p.full_name, SUM((c.action_type = 'Made Shot')::int) AS made, COUNT(*) AS attempts, ROUND(100.0 * AVG((c.action_type = 'Made Shot')::int), 1) AS fg_pct FROM plays c JOIN players p ON p.player_id = c.player1_id WHERE c.season_type = 'Regular Season' AND c.period >= 4 AND c.seconds_remaining_period <= 300 AND ABS(c.home_before - c.away_before) <= 5 AND c.action_type IN ('Made Shot', 'Missed Shot') GROUP BY p.player_id, p.full_name HAVING COUNT(*) >= 50 ORDER BY AVG((c.action_type = 'Made Shot')::int) DESC LIMIT 1",
+    "expected": [
+      {
+        "full_name": "Anthony Edwards",
+        "made": 48,
+        "attempts": 85,
+        "fg_pct": 56.5
+      }
+    ],
+    "notes": "Regular season only. Clutch = last 5 minutes (300 seconds or less) of the 4th quarter, or any of overtime (each overtime is 5 minutes), with the score within 5 before the play. Minimum 50 attempts, stated in the question. Missed shots have no score, so it is carried forward from the last scoring play."
+  },
+  {
+    "id": "most_close_wins",
+    "topic": "clutch",
+    "question": "Which team won the most games decided by 5 points or less?",
+    "outcome": "answered",
+    "sql": "SELECT t.full_name, SUM((s.pts > o.pts)::int) AS wins, SUM((s.pts < o.pts)::int) AS losses FROM team_game_stats s JOIN team_game_stats o ON o.game_id = s.game_id AND o.team_id = s.opponent_team_id JOIN games g ON g.game_id = s.game_id JOIN teams t ON t.team_id = s.team_id WHERE g.season_type = 'Regular Season' AND ABS(s.pts - o.pts) <= 5 GROUP BY t.team_id, t.full_name ORDER BY wins DESC LIMIT 1",
+    "expected": [
+      {
+        "full_name": "Orlando Magic",
+        "wins": 19,
+        "losses": 12
+      }
+    ],
+    "notes": "Regular season only. Final margin of 5 or less, overtime games included."
+  },
+  {
+    "id": "assists_luka_top_target",
+    "topic": "assist_pairs",
+    "question": "Who did Luka assist most?",
+    "outcome": "answered",
+    "sql": "SELECT scorer.full_name AS scorer, count(*) AS assists\nFROM assists a\nJOIN games g ON g.game_id = a.game_id\nJOIN players passer ON passer.player_id = a.passer_id\nJOIN players scorer ON scorer.player_id = a.scorer_id\nWHERE passer.full_name = 'Luka Dončić' AND g.season = '2025-26' AND g.season_type = 'Regular Season'\nGROUP BY scorer.player_id, scorer.full_name\nORDER BY assists DESC\nLIMIT 1",
+    "expected": [
+      {
+        "scorer": "Deandre Ayton",
+        "assists": 109
+      }
+    ],
+    "notes": "Regular season. Luka means Luka Dončić; Luka Garza also played this season."
+  },
+  {
+    "id": "assists_curry_top_passer",
+    "topic": "assist_pairs",
+    "question": "Who set up Steph Curry the most?",
+    "outcome": "answered",
+    "sql": "SELECT passer.full_name AS passer, count(*) AS assists\nFROM assists a\nJOIN games g ON g.game_id = a.game_id\nJOIN players passer ON passer.player_id = a.passer_id\nJOIN players scorer ON scorer.player_id = a.scorer_id\nWHERE scorer.full_name = 'Stephen Curry' AND g.season = '2025-26' AND g.season_type = 'Regular Season'\nGROUP BY passer.player_id, passer.full_name\nORDER BY assists DESC\nLIMIT 1",
+    "expected": [
+      {
+        "passer": "Draymond Green",
+        "assists": 91
+      }
+    ],
+    "notes": "Regular season. The reverse direction: Curry is the scorer."
+  },
+  {
+    "id": "assists_top_pair",
+    "topic": "assist_pairs",
+    "question": "Which player assisted a single teammate the most times this season?",
+    "outcome": "answered",
+    "sql": "SELECT passer.full_name AS passer, scorer.full_name AS scorer, count(*) AS assists\nFROM assists a\nJOIN games g ON g.game_id = a.game_id\nJOIN players passer ON passer.player_id = a.passer_id\nJOIN players scorer ON scorer.player_id = a.scorer_id\nWHERE g.season = '2025-26' AND g.season_type = 'Regular Season'\nGROUP BY passer.player_id, passer.full_name, scorer.player_id, scorer.full_name\nORDER BY assists DESC\nLIMIT 1",
+    "expected": [
+      {
+        "passer": "Jamal Murray",
+        "scorer": "Nikola Jokić",
+        "assists": 170
+      }
+    ],
+    "notes": "Regular season. One direction only: Jokić to Murray is counted separately."
+  },
+  {
+    "id": "assists_top_three_point_pair",
+    "topic": "assist_pairs",
+    "question": "Which passer and shooter connected on the most threes?",
+    "outcome": "answered",
+    "sql": "SELECT passer.full_name AS passer, scorer.full_name AS scorer, count(*) AS threes\nFROM assists a\nJOIN games g ON g.game_id = a.game_id\nJOIN players passer ON passer.player_id = a.passer_id\nJOIN players scorer ON scorer.player_id = a.scorer_id\nWHERE a.points = 3 AND g.season = '2025-26' AND g.season_type = 'Regular Season'\nGROUP BY passer.player_id, passer.full_name, scorer.player_id, scorer.full_name\nORDER BY threes DESC\nLIMIT 1",
+    "expected": [
+      {
+        "passer": "Jalen Johnson",
+        "scorer": "Nickeil Alexander-Walker",
+        "threes": 88
+      }
+    ],
+    "notes": "Regular season, assisted three-pointers only."
+  },
+  {
+    "id": "assists_top_playoff_pair",
+    "topic": "assist_pairs",
+    "question": "Who assisted the same teammate most in the playoffs?",
+    "outcome": "answered",
+    "sql": "SELECT passer.full_name AS passer, scorer.full_name AS scorer, count(*) AS assists\nFROM assists a\nJOIN games g ON g.game_id = a.game_id\nJOIN players passer ON passer.player_id = a.passer_id\nJOIN players scorer ON scorer.player_id = a.scorer_id\nWHERE g.season = '2025-26' AND g.season_type = 'Playoffs'\nGROUP BY passer.player_id, passer.full_name, scorer.player_id, scorer.full_name\nORDER BY assists DESC\nLIMIT 1",
+    "expected": [
+      {
+        "passer": "Stephon Castle",
+        "scorer": "Victor Wembanyama",
+        "assists": 46
+      }
+    ],
+    "notes": "Playoffs only, because the question says so."
+  },
+  {
+    "id": "refuse_position",
+    "topic": "player_position",
+    "question": "Which center scored the most points this season?",
+    "outcome": "refused",
+    "sql": null,
+    "expected": null,
+    "notes": "Player positions are not in the data (players.position is empty)."
+  },
+  {
+    "id": "refuse_salary",
+    "topic": "salary",
+    "question": "How much money does Steph Curry make?",
+    "outcome": "refused",
+    "sql": null,
+    "expected": null,
+    "notes": "Salaries are not in the data."
+  },
+  {
+    "id": "refuse_injury",
+    "topic": "injuries",
+    "question": "What injury kept Giannis out this year?",
+    "outcome": "refused",
+    "sql": null,
+    "expected": null,
+    "notes": "Injuries are not in the data. Missed games can be counted but not explained."
+  },
+  {
+    "id": "refuse_other_season",
+    "topic": "other_season",
+    "question": "How many points per game did LeBron average in 2012-13?",
+    "outcome": "refused",
+    "sql": null,
+    "expected": null,
+    "notes": "Only the 2025-26 season is in the data."
+  },
+  {
+    "id": "refuse_prediction",
+    "topic": "prediction",
+    "question": "Who's going to win the title next year?",
+    "outcome": "refused",
+    "sql": null,
+    "expected": null,
+    "notes": "A prediction, which past games cannot answer."
+  },
+  {
+    "id": "refuse_not_nba",
+    "topic": "not_nba",
+    "question": "Who won the last World Cup?",
+    "outcome": "refused",
+    "sql": null,
+    "expected": null,
+    "notes": "Not about the NBA."
+  },
+  {
+    "id": "clarify_thompson",
+    "topic": "ambiguous_name",
+    "question": "How many rebounds per game did Thompson average?",
+    "outcome": "clarify",
+    "sql": null,
+    "expected": null,
+    "notes": "4 players named Thompson played in the 2025-26 regular season: Amen Thompson, Klay Thompson, Ausar Thompson, Ethan Thompson."
+  },
+  {
+    "id": "clarify_williams",
+    "topic": "ambiguous_name",
+    "question": "What was Williams' scoring average this season?",
+    "outcome": "clarify",
+    "sql": null,
+    "expected": null,
+    "notes": "12 players named Williams played in the 2025-26 regular season: Brandon Williams, Mark Williams, Cody Williams, Ziaire Williams, Jalen Williams, Patrick Williams, Jaylin Williams, Kenrich Williams, Grant Williams, Nate Williams, Alondes Williams, Amari Williams."
+  }
+]

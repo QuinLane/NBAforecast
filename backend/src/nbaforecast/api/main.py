@@ -20,7 +20,7 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from nbaforecast.api.model_provider import ModelProvider
-from nbaforecast.api.routers import games, live, models, players, props, rapm, stats, teams
+from nbaforecast.api.routers import ask, games, live, models, players, props, rapm, stats, teams
 from nbaforecast.api.schemas.common import ErrorResponse
 
 logger = logging.getLogger(__name__)
@@ -64,7 +64,7 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:3000"],
     allow_credentials=True,
-    allow_methods=["GET"],
+    allow_methods=["GET", "POST"],
     allow_headers=["*"],
 )
 
@@ -93,6 +93,6 @@ async def health() -> dict[str, str]:
 
 
 api_v1 = APIRouter(prefix="/api/v1")
-for _router_module in (games, teams, players, props, rapm, stats, live, models):
+for _router_module in (games, teams, players, props, rapm, stats, live, models, ask):
     api_v1.include_router(_router_module.router)
 app.include_router(api_v1)

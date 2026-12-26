@@ -18,6 +18,8 @@ dependencies = [
     "alembic>=1.13.0",
     "psycopg[binary]>=3.1.0",
     "asyncpg>=0.29.0",
+    # Parses the ask page's queries, so only a plain SELECT is ever run.
+    "sqlglot>=26",
     # ── Object store / columnar ───────────────────────────────────────────
     "boto3>=1.43.36",
     "pyarrow>=16.0.0",
@@ -97,6 +99,7 @@ markers      = ["real_redis: needs a Redis server; skipped locally without one, 
 
 [[tool.mypy.overrides]]
 module = [
+    "asyncpg.*",
     "nba_api.*",
     "pbpstats.*",
     "requests.*",

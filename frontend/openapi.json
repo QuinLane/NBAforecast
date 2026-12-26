@@ -1156,10 +1156,215 @@
      }
     }
    }
+  },
+  "/api/v1/ask": {
+   "post": {
+    "tags": [
+     "ask"
+    ],
+    "summary": "Ask",
+    "operationId": "ask_api_v1_ask_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/AskRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/AskResponse"
+        }
+       }
+      }
+     },
+     "503": {
+      "description": "Service Unavailable",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/ErrorResponse"
+        }
+       }
+      }
+     },
+     "422": {
+      "description": "Validation Error",
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      }
+     }
+    }
+   }
   }
  },
  "components": {
   "schemas": {
+   "AskRequest": {
+    "properties": {
+     "question": {
+      "type": "string",
+      "maxLength": 300,
+      "minLength": 1,
+      "title": "Question"
+     }
+    },
+    "type": "object",
+    "required": [
+     "question"
+    ],
+    "title": "AskRequest",
+    "description": "One question. Each stands alone; earlier questions aren't remembered."
+   },
+   "AskResponse": {
+    "properties": {
+     "status": {
+      "type": "string",
+      "enum": [
+       "answered",
+       "refused",
+       "clarify"
+      ],
+      "title": "Status"
+     },
+     "sentence": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sentence"
+     },
+     "columns": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Columns",
+      "default": []
+     },
+     "rows": {
+      "items": {
+       "items": {
+        "anyOf": [
+         {
+          "type": "string"
+         },
+         {
+          "type": "integer"
+         },
+         {
+          "type": "number"
+         },
+         {
+          "type": "boolean"
+         },
+         {
+          "type": "null"
+         }
+        ]
+       },
+       "type": "array"
+      },
+      "type": "array",
+      "title": "Rows",
+      "default": []
+     },
+     "truncated": {
+      "type": "boolean",
+      "title": "Truncated",
+      "default": false
+     },
+     "sql": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Sql"
+     },
+     "season": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Season"
+     },
+     "season_type": {
+      "anyOf": [
+       {
+        "type": "string",
+        "enum": [
+         "Regular Season",
+         "Playoffs",
+         "Regular Season and Playoffs"
+        ]
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Season Type"
+     },
+     "reason": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Reason"
+     },
+     "clarifying_question": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Clarifying Question"
+     },
+     "options": {
+      "items": {
+       "type": "string"
+      },
+      "type": "array",
+      "title": "Options",
+      "default": []
+     }
+    },
+    "type": "object",
+    "required": [
+     "status"
+    ],
+    "title": "AskResponse",
+    "description": "``status`` says which of the other fields are filled in.\n\n- ``answered``: ``sentence``, ``columns``, ``rows``, ``truncated``, ``sql``, ``season`` and\n  ``season_type``.\n- ``refused``: ``reason``.\n- ``clarify``: ``clarifying_question`` and ``options``, each a complete question to ask instead."
+   },
    "BoxScorePlayerLine": {
     "properties": {
      "player_id": {
@@ -1475,6 +1680,25 @@
     ],
     "title": "Contribution",
     "description": "One feature's signed contribution to a single prediction.\n\n``display_label``/``formatted_value`` are placeholders (the raw feature name and\n``str(raw_value)``) until T2.11's humanizer decorates them \u2014 see\n``explain/explainers.py``'s module docstring."
+   },
+   "ErrorResponse": {
+    "properties": {
+     "error": {
+      "type": "string",
+      "title": "Error"
+     },
+     "detail": {
+      "type": "string",
+      "title": "Detail"
+     }
+    },
+    "type": "object",
+    "required": [
+     "error",
+     "detail"
+    ],
+    "title": "ErrorResponse",
+    "description": "The typed error envelope every non-2xx response returns (backend-api.md \u00a76)."
    },
    "Explanation": {
     "properties": {
